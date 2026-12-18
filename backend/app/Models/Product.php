@@ -76,4 +76,51 @@ class Product extends Model
     {
         $query->where('is_active', true);
     }
+
+    /**
+     * Scope query to include calculated physical, available, and expired stock totals from batches.
+     */
+    public function scopeWithStockTotals(Builder $query): void
+    {
+        foreach (self::stockSumDefinitions() as $alias => $constraint) {
+            $query->withSum([$alias => $constraint], 'quantity_on_hand');
+        }
+    }
+
+    /**
+     * Scope products whose available stock is at or below their reorder level.
+     */
+    public function scopeLowStock(Builder $query): void
+    {
+        $stockTotals = self::query()->withStockTotals();
+
+        $query->fromSub($stockTotals->toBase(), $this->getTable())
+            ->whereRaw('COALESCE(available_stock, 0) <= reorder_level');
+    }
+
+    /**
+     * Eagerly load calculated physical, available, and expired stock totals onto this product instance.
+     */
+    public function loadStockTotals(): self
+    {
+        foreach (self::stockSumDefinitions() as $alias => $constraint) {
+            $this->loadSum([$alias => $constraint], 'quantity_on_hand');
+        }
+
+        return $this;
+    }
+
+    /**
+     * Shared batch aggregate definitions for stock totals.
+     *
+     * @return array<string, callable(Builder): void>
+     */
+    private static function stockSumDefinitions(): array
+    {
+        return [
+            'batches as physical_stock' => static fn (Builder $batchQuery): mixed => $batchQuery->withStock(),
+            'batches as available_stock' => static fn (Builder $batchQuery): mixed => $batchQuery->withStock()->nonExpired(),
+            'batches as expired_stock' => static fn (Builder $batchQuery): mixed => $batchQuery->withStock()->expired(),
+        ];
+    }
 }

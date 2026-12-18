@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Batch extends Model
 {
@@ -30,6 +31,16 @@ class Batch extends Model
             'quantity_on_hand' => 'integer',
             'unit_cost' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Store the received date without a time component for DATE columns.
+     */
+    public function setReceivedAtAttribute(mixed $value): void
+    {
+        $this->attributes['received_at'] = $value === null
+            ? null
+            : Carbon::parse($value)->toDateString();
     }
 
     /**
@@ -78,6 +89,18 @@ class Batch extends Model
     public function scopeExpired(Builder $query): void
     {
         $query->whereDate('expiry_date', '<', now()->toDateString());
+    }
+
+    /**
+     * Scope positive-stock batches expiring from today through the inclusive cutoff.
+     */
+    public function scopeExpiringWithin(Builder $query, int $days): void
+    {
+        $cutoffDate = now()->startOfDay()->addDays($days)->toDateString();
+
+        $query->withStock()
+            ->nonExpired()
+            ->whereDate('expiry_date', '<=', $cutoffDate);
     }
 
     /**
