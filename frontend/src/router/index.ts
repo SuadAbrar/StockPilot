@@ -1,23 +1,96 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+
+const moduleView = () => import('@/views/ModulePlaceholderView.vue')
+const moduleRoute = (path: string, name: string, title: string, section: string, description: string, stage: string): RouteRecordRaw => ({
+  path,
+  name,
+  component: moduleView,
+  meta: { title, section, description, stage },
+})
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    name: 'dashboard',
+    component: () => import('@/views/DashboardView.vue'),
+    meta: {
+      title: 'Dashboard',
+      section: 'OVERVIEW',
+      description: 'A clear view of pharmacy inventory, stock health, and recent activity.',
+      stage: 'STAGE 3',
+    },
+  },
+  {
+    path: '/products',
+    name: 'products',
+    component: () => import('@/views/ProductListView.vue'),
+    meta: { title: 'Products', section: 'CATALOG', description: 'Browse medicines, monitor stock levels, and manage product details.', stage: 'STAGE 4' },
+  },
+  {
+    path: '/products/new',
+    name: 'product-create',
+    component: () => import('@/views/ProductFormView.vue'),
+    meta: { title: 'Add product', section: 'CATALOG · PRODUCTS', description: 'Add a medicine to the GreenCross Pharmacy catalog.', stage: 'STAGE 4' },
+  },
+  {
+    path: '/products/:id/edit',
+    name: 'product-edit',
+    component: () => import('@/views/ProductFormView.vue'),
+    meta: { title: 'Edit product', section: 'CATALOG · PRODUCTS', description: 'Update the medicine details used across the inventory.', stage: 'STAGE 4' },
+  },
+  {
+    path: '/products/:id',
+    name: 'product-detail',
+    component: () => import('@/views/ProductDetailView.vue'),
+    meta: { title: 'Product details', section: 'CATALOG · PRODUCTS', description: 'Review medicine details and its associated inventory batches.', stage: 'STAGE 4' },
+  },
+  {
+    path: '/categories',
+    name: 'categories',
+    component: () => import('@/views/CategoryListView.vue'),
+    meta: { title: 'Categories', section: 'CATALOG', description: 'Browse the medicine groups used to organize the product catalog.', stage: 'STAGE 4' },
+  },
+  {
+    path: '/suppliers',
+    name: 'suppliers',
+    component: () => import('@/views/SupplierListView.vue'),
+    meta: { title: 'Suppliers', section: 'DIRECTORY', description: 'Manage supplier contacts and review their delivered batches.', stage: 'STAGE 5' },
+  },
+  {
+    path: '/suppliers/new',
+    name: 'supplier-create',
+    component: () => import('@/views/SupplierFormView.vue'),
+    meta: { title: 'Add supplier', section: 'DIRECTORY · SUPPLIERS', description: 'Add a supplier to the pharmacy directory.', stage: 'STAGE 5' },
+  },
+  {
+    path: '/suppliers/:id/edit',
+    name: 'supplier-edit',
+    component: () => import('@/views/SupplierFormView.vue'),
+    meta: { title: 'Edit supplier', section: 'DIRECTORY · SUPPLIERS', description: 'Update supplier contact and directory details.', stage: 'STAGE 5' },
+  },
+  {
+    path: '/suppliers/:id',
+    name: 'supplier-detail',
+    component: () => import('@/views/SupplierDetailView.vue'),
+    meta: { title: 'Supplier details', section: 'DIRECTORY · SUPPLIERS', description: 'Review supplier information and associated inventory batches.', stage: 'STAGE 5' },
+  },
+  moduleRoute('/batches', 'batches', 'Batches & expiry', 'INVENTORY', 'Track batch quantities, suppliers, and expiry dates.', 'STAGE 6'),
+  moduleRoute('/stock/in', 'stock-in', 'Receive stock', 'STOCK OPERATIONS', 'Record a delivery and add inventory to a medicine batch.', 'STAGE 7'),
+  moduleRoute('/stock/out', 'stock-out', 'Issue stock', 'STOCK OPERATIONS', 'Issue available stock while the backend applies FEFO selection.', 'STAGE 7'),
+  moduleRoute('/movements', 'movements', 'Movement history', 'STOCK OPERATIONS', 'Review the immutable history of inventory movements.', 'STAGE 8'),
+  moduleRoute('/alerts', 'alerts', 'Alerts', 'INVENTORY HEALTH', 'Review low-stock, expiring, and expired inventory alerts.', 'STAGE 8'),
+  { path: '/reports', redirect: '/reports/stock-levels' },
+  moduleRoute('/reports/stock-levels', 'report-stock-levels', 'Stock levels', 'REPORTS', 'Compare physical, available, and expired quantities by product.', 'STAGE 9'),
+  moduleRoute('/reports/inventory-valuation', 'report-valuation', 'Inventory valuation', 'REPORTS', 'Review acquisition-cost valuation across physical, available, and expired stock.', 'STAGE 9'),
+  moduleRoute('/reports/stock-movements', 'report-movements', 'Movement report', 'REPORTS', 'Summarize stock movement quantities across a selected date range.', 'STAGE 9'),
+  moduleRoute('/reports/expiry', 'report-expiry', 'Expiry report', 'REPORTS', 'Review remaining quantities grouped by expiry status.', 'STAGE 9'),
+  moduleRoute('/:pathMatch(.*)*', 'not-found', 'Page not found', 'STOCKPILOT', 'The requested workspace page could not be found.', 'PHASE 5'),
+]
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    {
-      path: '/',
-      name: 'home',
-      component: HomeView,
-    },
-    {
-      path: '/about',
-      name: 'about',
-      // route level code-splitting
-      // this generates a separate chunk (About.[hash].js) for this route
-      // which is lazy-loaded when the route is visited.
-      component: () => import('../views/AboutView.vue'),
-    },
-  ],
+  routes,
+  scrollBehavior: () => ({ top: 0 }),
 })
 
 export default router
