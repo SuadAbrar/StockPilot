@@ -14,8 +14,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([
-            CategorySeeder::class,
-        ]);
+        if (app()->environment('local')) {
+            $this->call(StockPilotDemoSeeder::class);
+
+            return;
+        }
+
+        $this->call(CategorySeeder::class);
     }
 }

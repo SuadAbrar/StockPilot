@@ -56,3 +56,9 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Local pharmacy demo data
+
+In a local environment, `php artisan db:seed` seeds the six standard categories and the repeatable GreenCross Pharmacy demo suppliers, products, batches, and stock movements. The demo seeder may also be run directly with `php artisan db:seed --class=StockPilotDemoSeeder`; it refuses to run outside local or testing environments.
+
+The sample catalog contains 4 suppliers, 12 products, 12 batches, and 24 stock movements across all six categories. It includes healthy, low, and zero stock, plus expiring and expired batches. Run the seeder twice to confirm it does not duplicate records or reset stock that has changed since seeding. The feature test `tests/Feature/StockPilotDemoSeederTest.php` also checks repeatability and batch-to-ledger balance consistency using the in-memory SQLite test database.
