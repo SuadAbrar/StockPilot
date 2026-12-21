@@ -105,10 +105,30 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Alerts', section: 'INVENTORY HEALTH', description: 'Review low-stock, expiring, and expired inventory alerts.', stage: 'STAGE 8' },
   },
   { path: '/reports', redirect: '/reports/stock-levels' },
-  moduleRoute('/reports/stock-levels', 'report-stock-levels', 'Stock levels', 'REPORTS', 'Compare physical, available, and expired quantities by product.', 'STAGE 9'),
-  moduleRoute('/reports/inventory-valuation', 'report-valuation', 'Inventory valuation', 'REPORTS', 'Review acquisition-cost valuation across physical, available, and expired stock.', 'STAGE 9'),
-  moduleRoute('/reports/stock-movements', 'report-movements', 'Movement report', 'REPORTS', 'Summarize stock movement quantities across a selected date range.', 'STAGE 9'),
-  moduleRoute('/reports/expiry', 'report-expiry', 'Expiry report', 'REPORTS', 'Review remaining quantities grouped by expiry status.', 'STAGE 9'),
+  {
+    path: '/reports/stock-levels',
+    name: 'report-stock-levels',
+    component: () => import('@/views/StockLevelsReportView.vue'),
+    meta: { title: 'Stock levels', section: 'REPORTS', description: 'Compare physical, available, and expired quantities by product.', stage: 'STAGE 9' },
+  },
+  {
+    path: '/reports/inventory-valuation',
+    name: 'report-valuation',
+    component: () => import('@/views/InventoryValuationReportView.vue'),
+    meta: { title: 'Inventory valuation', section: 'REPORTS', description: 'Review acquisition-cost valuation across physical, available, and expired stock.', stage: 'STAGE 9' },
+  },
+  {
+    path: '/reports/stock-movements',
+    name: 'report-movements',
+    component: () => import('@/views/StockMovementsReportView.vue'),
+    meta: { title: 'Movement report', section: 'REPORTS', description: 'Summarize stock movement quantities across a selected date range.', stage: 'STAGE 9' },
+  },
+  {
+    path: '/reports/expiry',
+    name: 'report-expiry',
+    component: () => import('@/views/ExpiryReportView.vue'),
+    meta: { title: 'Expiry report', section: 'REPORTS', description: 'Review remaining quantities grouped by expiry status.', stage: 'STAGE 9' },
+  },
   moduleRoute('/:pathMatch(.*)*', 'not-found', 'Page not found', 'STOCKPILOT', 'The requested workspace page could not be found.', 'PHASE 5'),
 ]
 
