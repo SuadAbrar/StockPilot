@@ -74,7 +74,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/SupplierDetailView.vue'),
     meta: { title: 'Supplier details', section: 'DIRECTORY · SUPPLIERS', description: 'Review supplier information and associated inventory batches.', stage: 'STAGE 5' },
   },
-  moduleRoute('/batches', 'batches', 'Batches & expiry', 'INVENTORY', 'Track batch quantities, suppliers, and expiry dates.', 'STAGE 6'),
+  {
+    path: '/batches',
+    name: 'batches',
+    component: () => import('@/views/BatchListView.vue'),
+    meta: { title: 'Batches & expiry', section: 'INVENTORY', description: 'Track batch quantities, suppliers, and expiry dates.', stage: 'STAGE 6' },
+  },
   moduleRoute('/stock/in', 'stock-in', 'Receive stock', 'STOCK OPERATIONS', 'Record a delivery and add inventory to a medicine batch.', 'STAGE 7'),
   moduleRoute('/stock/out', 'stock-out', 'Issue stock', 'STOCK OPERATIONS', 'Issue available stock while the backend applies FEFO selection.', 'STAGE 7'),
   moduleRoute('/movements', 'movements', 'Movement history', 'STOCK OPERATIONS', 'Review the immutable history of inventory movements.', 'STAGE 8'),
