@@ -2,6 +2,9 @@
 import { onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/layout/AppIcon.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import StateBanner from '@/components/ui/StateBanner.vue'
 import { useCategoryStore } from '@/stores/categories'
 
 const categoryStore = useCategoryStore()
@@ -12,85 +15,197 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="categories-page">
-    <div class="page-toolbar">
-      <div><p class="page-kicker">MEDICINE CATALOG</p><h2>Categories</h2><p class="page-subtitle">Browse the medicine groups used to organize the product catalog.</p></div>
-      <span class="read-only-tag"><AppIcon name="categories" :size="14" /> Category directory</span>
+  <section class="page-stack page-stack--detail">
+    <PageHeader
+      kicker="MEDICINE CATALOG"
+      title="Categories"
+      subtitle="Browse the medicine groups used to organize the product catalog."
+    >
+      <template #actions>
+        <span class="read-only-tag">
+          <AppIcon name="categories" :size="15" />
+          <span>Category directory</span>
+        </span>
+      </template>
+    </PageHeader>
+
+    <StateBanner
+      v-if="categoryStore.error"
+      tone="error"
+      title="Categories could not be loaded"
+      :message="categoryStore.error"
+      action-label="Try again"
+      @action="categoryStore.fetchCategories()"
+    />
+
+    <div
+      v-if="categoryStore.loading && categoryStore.categories.length === 0"
+      class="category-grid"
+      aria-label="Loading categories"
+    >
+      <div v-for="item in 6" :key="item" class="surface-card category-skeleton">
+        <span class="skeleton-line" style="width: 40px; height: 40px; border-radius: 10px"></span>
+        <span class="skeleton-line" style="width: 50%; height: 14px; margin-top: 8px"></span>
+        <span class="skeleton-line" style="width: 82%"></span>
+      </div>
     </div>
 
-    <div v-if="categoryStore.error" class="request-error" role="alert">
-      <div><strong>Categories could not be loaded</strong><span>{{ categoryStore.error }}</span></div>
-      <button type="button" @click="categoryStore.fetchCategories()">Try again</button>
+    <div v-else-if="!categoryStore.error && categoryStore.categories.length === 0" class="surface-card">
+      <EmptyState
+        icon="categories"
+        title="No categories available"
+        description="Categories will appear here when they are available in the pharmacy catalog."
+      />
     </div>
 
-    <div v-if="categoryStore.loading && categoryStore.categories.length === 0" class="category-grid" aria-label="Loading categories">
-      <div v-for="item in 6" :key="item" class="category-skeleton"><span></span><span></span><span></span></div>
-    </div>
-    <div v-else-if="!categoryStore.error && categoryStore.categories.length === 0" class="empty-state">
-      <span><AppIcon name="categories" /></span><strong>No categories available</strong><small>Categories will appear here when they are available in the pharmacy catalog.</small>
-    </div>
     <div v-else class="category-grid">
-      <article v-for="(category, index) in categoryStore.categories" :key="category.id" class="category-card">
+      <article
+        v-for="(category, index) in categoryStore.categories"
+        :key="category.id"
+        class="surface-card category-card"
+      >
         <div class="category-card-top">
-          <span class="category-symbol" :class="`category-symbol--${(index % 6) + 1}`"><AppIcon :name="index % 2 === 0 ? 'categories' : 'products'" :size="19" /></span>
+          <span class="category-symbol">
+            <AppIcon :name="index % 2 === 0 ? 'categories' : 'products'" :size="20" />
+          </span>
           <span class="category-index">{{ String(index + 1).padStart(2, '0') }}</span>
         </div>
-        <h3>{{ category.name }}</h3>
+        <h2>{{ category.name }}</h2>
         <p>{{ category.description || 'No description provided for this category.' }}</p>
         <div class="category-card-bottom">
-          <span class="product-count"><strong>{{ category.products_count ?? 0 }}</strong> products</span>
-          <RouterLink :to="{ path: '/products', query: { category_id: category.id } }" :aria-label="`View ${category.products_count ?? 0} products in ${category.name}`">View products <span>→</span></RouterLink>
+          <span class="product-count tabular-nums">
+            <strong>{{ (category.products_count ?? 0).toLocaleString() }}</strong>
+            {{ (category.products_count ?? 0) === 1 ? 'product' : 'products' }}
+          </span>
+          <RouterLink
+            :to="{ path: '/products', query: { category_id: category.id } }"
+            class="row-action"
+            :aria-label="`View ${category.products_count ?? 0} products in ${category.name}`"
+          >
+            <span>View products</span>
+            <AppIcon name="arrow-right" :size="14" />
+          </RouterLink>
         </div>
       </article>
     </div>
 
-    <div class="category-note"><span>i</span><p>Categories are maintained by the pharmacy catalog. You can use them to filter products and reports.</p></div>
+    <StateBanner
+      tone="info"
+      message="Categories are maintained by the pharmacy catalog. Use them to filter products and reports."
+    />
   </section>
 </template>
 
 <style scoped>
-.categories-page { display: grid; max-width: 1240px; gap: 19px; margin: 0 auto; }
-.page-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
-.page-kicker { margin: 0 0 5px; color: #16865b; font-size: 8px; font-weight: 750; letter-spacing: 1px; }
-h2 { margin: 0; color: #172b27; font-size: 27px; font-weight: 730; letter-spacing: -.8px; }
-.page-subtitle { margin: 6px 0 0; color: #7d8983; font-size: 10px; }
-.read-only-tag { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid #e5ece7; border-radius: 8px; color: #63746b; background: white; font-size: 9px; }
-.category-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.category-card { display: flex; min-height: 190px; flex-direction: column; padding: 17px; border: 1px solid #e5ece7; border-radius: 13px; background: white; box-shadow: 0 5px 17px #17382a05; transition: transform .15s ease, box-shadow .15s ease; }
-.category-card:hover { transform: translateY(-2px); box-shadow: 0 9px 21px #17382a0c; }
-.category-card-top { display: flex; align-items: center; justify-content: space-between; }
-.category-symbol { display: grid; width: 37px; height: 37px; place-items: center; border-radius: 11px; }
-.category-symbol--1 { color: #16865b; background: #e8f5ee; }
-.category-symbol--2 { color: #427e96; background: #eaf5f8; }
-.category-symbol--3 { color: #906ab0; background: #f4eef9; }
-.category-symbol--4 { color: #bd8616; background: #fff5df; }
-.category-symbol--5 { color: #bd5a71; background: #fff0f2; }
-.category-symbol--6 { color: #547750; background: #eff5eb; }
-.category-index { color: #b4beb8; font-size: 9px; font-weight: 700; letter-spacing: .6px; }
-.category-card h3 { margin: 15px 0 5px; color: #263c32; font-size: 13px; font-weight: 700; }
-.category-card > p { min-height: 31px; margin: 0; color: #85928b; font-size: 9px; line-height: 1.6; }
-.category-card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; margin-top: auto; border-top: 1px solid #eff2f0; }
-.product-count { color: #87948c; font-size: 8px; }
-.product-count strong { color: #41564b; font-size: 10px; }
-.category-card-bottom a { color: #16865b; font-size: 8px; font-weight: 650; text-decoration: none; white-space: nowrap; }
-.category-card-bottom a:hover { color: #0e6743; }
-.category-card-bottom a span { padding-left: 3px; }
-.category-note { display: flex; align-items: center; gap: 9px; padding: 11px 13px; border: 1px solid #e5ece7; border-radius: 9px; color: #7f8d85; background: #fff; }
-.category-note > span { display: grid; width: 18px; height: 18px; flex: 0 0 18px; place-items: center; border-radius: 50%; color: #4d8060; background: #e8f5ee; font-family: Georgia, serif; font-size: 12px; font-style: italic; }
-.category-note p { margin: 0; font-size: 9px; line-height: 1.5; }
-.request-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; border: 1px solid #f0d5d2; border-radius: 10px; color: #a4413a; background: #fff8f7; }
-.request-error div { display: grid; gap: 4px; font-size: 9px; }
-.request-error strong { font-size: 10px; }
-.request-error button { padding: 6px 9px; border: 1px solid #efcdca; border-radius: 7px; color: #a3332d; background: white; font-size: 9px; }
-.empty-state { display: grid; min-height: 230px; justify-items: center; align-content: center; gap: 8px; border: 1px dashed #dce7df; border-radius: 12px; color: #89968f; background: #fff; text-align: center; }
-.empty-state > span { display: grid; width: 39px; height: 39px; place-items: center; margin-bottom: 2px; border-radius: 12px; color: #16865b; background: #e8f5ee; }
-.empty-state strong { color: #40544a; font-size: 11px; }
-.empty-state small { max-width: 290px; font-size: 9px; line-height: 1.6; }
-.category-skeleton { display: grid; min-height: 190px; align-content: start; gap: 11px; padding: 17px; border: 1px solid #e5ece7; border-radius: 13px; background: #fff; }
-.category-skeleton span { width: 35px; height: 35px; border-radius: 10px; background: #edf3ef; }
-.category-skeleton span:nth-child(2) { width: 44%; height: 10px; margin-top: 7px; }
-.category-skeleton span:nth-child(3) { width: 78%; height: 7px; }
-@media (max-width: 900px) { .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .page-toolbar { align-items: flex-start; flex-direction: column; } .category-grid { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .category-card { transition: none; } }
+.read-only-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-secondary);
+  background: var(--color-white);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.category-card {
+  display: flex;
+  min-height: 204px;
+  flex-direction: column;
+  padding: 20px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+
+
+.category-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.category-symbol {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: var(--radius-md);
+  color: var(--status-success-text);
+  background: var(--status-success-bg);
+}
+
+.category-index {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.category-card h2 {
+  margin: 16px 0 6px;
+  color: var(--color-ink);
+  font-size: var(--text-section-title);
+  font-weight: 700;
+}
+
+.category-card > p {
+  min-height: 42px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+}
+
+.category-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 14px;
+  margin-top: auto;
+  border-top: 1px solid var(--color-line-subtle);
+}
+
+.product-count {
+  color: var(--color-muted);
+  font-size: var(--text-ui);
+}
+
+.product-count strong {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.category-skeleton {
+  display: grid;
+  min-height: 204px;
+  align-content: start;
+  gap: 12px;
+  padding: 20px;
+}
+
+@media (max-width: 900px) {
+  .category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .category-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-card {
+    transition: none;
+  }
+}
 </style>

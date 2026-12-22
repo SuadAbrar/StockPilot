@@ -8,7 +8,7 @@ import type { MovementQuery, MovementType, StockMovement } from '@/types/movemen
 export const useMovementStore = defineStore('movements', () => {
   const movements = ref<StockMovement[]>([])
   const pagination = ref<PaginationMeta | null>(null)
-  const query = reactive<MovementQuery & { type_filter: MovementType | '' }>({ per_page: 15, page: 1, type_filter: '' })
+  const query = reactive<MovementQuery & { type_filter: MovementType | '' }>({ per_page: 25, page: 1, type_filter: '' })
   const loading = ref(false)
   const error = ref<string | null>(null)
 

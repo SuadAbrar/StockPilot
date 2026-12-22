@@ -1,5 +1,11 @@
 <script setup lang="ts">
+import ResponsiveTable from '@/components/ui/ResponsiveTable.vue'
 import { RouterLink } from 'vue-router'
+import AppIcon from '@/components/layout/AppIcon.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import StateBanner from '@/components/ui/StateBanner.vue'
+import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge.vue'
+import { formatShortDate } from '@/utils/formatters'
 import type { DashboardMovement } from '@/types/dashboard'
 
 defineProps<{
@@ -10,106 +16,173 @@ defineProps<{
 
 defineEmits<{ retry: [] }>()
 
-const movementLabel: Record<DashboardMovement['type'], string> = {
-  in: 'Stock in',
-  out: 'Stock out',
-  adjustment: 'Adjustment',
-}
-
-function formatMovementDate(value: string | null): string {
-  if (!value) return '—'
-
-  const date = new Date(value)
-
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short' }).format(date)
+const movementConfig: Record<DashboardMovement['type'], { label: string; tone: StatusTone }> = {
+  in: { label: 'Stock in', tone: 'success' },
+  out: { label: 'Stock out', tone: 'info' },
+  adjustment: { label: 'Adjustment', tone: 'neutral' },
 }
 
 function formatQuantity(movement: DashboardMovement): string {
   if (movement.type === 'adjustment') {
-    return `${movement.quantity > 0 ? '+' : ''}${movement.quantity}`
+    return `${movement.quantity > 0 ? '+' : ''}${movement.quantity.toLocaleString()}`
   }
 
-  return String(movement.quantity)
+  return movement.quantity.toLocaleString()
 }
 </script>
 
 <template>
-  <section class="panel movement-panel">
-    <div class="panel-heading">
-      <div><p class="panel-kicker">LATEST ACTIVITY</p><h3>Recent stock movements</h3></div>
-      <RouterLink to="/movements" class="text-link">View history <span aria-hidden="true">→</span></RouterLink>
+  <section class="surface-card movement-panel">
+    <div class="table-header">
+      <div>
+        <p class="panel-kicker">Latest activity</p>
+        <h2 class="table-header__title">Recent stock movements</h2>
+      </div>
+      <RouterLink to="/movements" class="row-action">
+        <span>View history</span>
+        <AppIcon name="arrow-right" :size="14" />
+      </RouterLink>
     </div>
 
     <div v-if="loading" class="movement-skeleton" aria-label="Loading stock movements">
-      <div v-for="row in 4" :key="row" class="skeleton-row"><span></span><span></span><span></span></div>
+      <div v-for="row in 4" :key="row" class="skeleton-row">
+        <span class="skeleton-line"></span>
+        <span class="skeleton-line"></span>
+        <span class="skeleton-line"></span>
+      </div>
     </div>
-    <div v-else-if="error" class="panel-message panel-message--error" role="alert">
-      <span>{{ error }}</span><button type="button" @click="$emit('retry')">Retry</button>
+
+    <div v-else-if="error" class="panel-state-wrap">
+      <StateBanner
+        tone="error"
+        title="Movements unavailable"
+        :message="error"
+        action-label="Retry"
+        @action="$emit('retry')"
+      />
     </div>
-    <div v-else-if="movements.length === 0" class="panel-message">
-      <strong>No stock movements yet</strong><span>Receipts and issues will appear here after they are recorded.</span>
-    </div>
-    <div v-else class="table-wrap">
-      <table>
-        <thead><tr><th>PRODUCT</th><th>TYPE</th><th>BATCH</th><th>QUANTITY</th><th>DATE</th></tr></thead>
+
+    <EmptyState
+      v-else-if="movements.length === 0"
+      icon="movements"
+      title="No stock movements yet"
+      description="Receipts, issues, and adjustments will appear here after they are recorded."
+    />
+
+    <ResponsiveTable v-else>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Type</th>
+            <th>Batch</th>
+            <th class="num-col">Quantity</th>
+            <th>Date</th>
+          </tr>
+        </thead>
         <tbody>
           <tr v-for="movement in movements" :key="movement.id">
-            <td><strong class="product-name">{{ movement.batch.product.name }}</strong><small>{{ movement.batch.product.sku }}</small></td>
-            <td><span class="movement-type" :class="`movement-type--${movement.type}`"><i></i>{{ movementLabel[movement.type] }}</span></td>
-            <td class="batch-number">{{ movement.batch.batch_number }}</td>
-            <td class="movement-quantity" :class="`movement-quantity--${movement.type}`">{{ formatQuantity(movement) }}</td>
-            <td class="movement-date">{{ formatMovementDate(movement.created_at) }}</td>
+            <td>
+              <div class="cell-stack">
+                <strong class="cell-primary product-name">{{ movement.batch.product.name }}</strong>
+                <span class="cell-secondary code-mono">{{ movement.batch.product.sku }}</span>
+              </div>
+            </td>
+            <td>
+              <StatusBadge
+                :label="movementConfig[movement.type].label"
+                :tone="movementConfig[movement.type].tone"
+              />
+            </td>
+            <td>
+              <span class="code-mono batch-number">{{ movement.batch.batch_number }}</span>
+            </td>
+            <td class="num-col">
+              <strong
+                class="movement-quantity tabular-nums"
+                :class="`movement-quantity--${movement.type}`"
+              >
+                {{ formatQuantity(movement) }}
+              </strong>
+            </td>
+            <td class="movement-date tabular-nums">{{ formatShortDate(movement.created_at) }}</td>
           </tr>
         </tbody>
       </table>
-    </div>
+        </ResponsiveTable>
   </section>
 </template>
 
 <style scoped>
-.panel { min-width: 0; overflow: hidden; border: 1px solid #e7ede9; border-radius: 14px; background: white; box-shadow: 0 4px 18px #183c2b05; }
-.panel-heading { display: flex; min-height: 78px; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 19px; border-bottom: 1px solid #eff2f0; }
-.panel-kicker { margin: 0 0 5px; color: #829189; font-size: 8px; font-weight: 750; letter-spacing: 1px; }
-h3 { margin: 0; color: #213930; font-size: 14px; font-weight: 700; letter-spacing: -.2px; }
-.text-link { flex: 0 0 auto; color: #16865b; font-size: 10px; font-weight: 650; text-decoration: none; }
-.text-link:hover { color: #0f6844; }
-.text-link span { padding-left: 3px; }
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; text-align: left; }
-th { height: 37px; padding: 0 12px; color: #92a099; background: #fbfcfb; font-size: 8px; font-weight: 700; letter-spacing: .55px; white-space: nowrap; }
-th:first-child, td:first-child { padding-left: 19px; }
-td { height: 57px; padding: 8px 12px; border-top: 1px solid #f0f3f1; color: #53645c; font-size: 10px; white-space: nowrap; }
-td:first-child { min-width: 145px; }
-td:first-child strong, td:first-child small { display: block; }
-.product-name { overflow: hidden; max-width: 200px; color: #283d34; font-size: 10px; font-weight: 650; text-overflow: ellipsis; }
-td:first-child small { padding-top: 4px; color: #9aa59f; font-size: 9px; }
-.movement-type { display: inline-flex; align-items: center; gap: 6px; }
-.movement-type i { width: 6px; height: 6px; border-radius: 50%; background: #16865b; }
-.movement-type--out i { background: #527caa; }
-.movement-type--adjustment i { background: #bd8317; }
-.batch-number { color: #75847d; font-size: 9px; }
-.movement-quantity { color: #16865b; font-weight: 700; }
-.movement-quantity--out { color: #426b96; }
-.movement-quantity--adjustment { color: #a06d10; }
-.movement-date { color: #89968f; font-size: 9px; }
-.panel-message { display: grid; min-height: 148px; align-content: center; justify-items: center; gap: 6px; padding: 22px; color: #84928b; font-size: 10px; text-align: center; }
-.panel-message strong { color: #41564c; font-size: 11px; }
-.panel-message--error { color: #9b3333; }
-.panel-message button { padding: 6px 10px; border: 1px solid #efcdca; border-radius: 7px; color: #a3332d; background: #fff7f6; font-size: 10px; }
-.movement-skeleton { display: grid; padding: 15px 19px; }
-.skeleton-row { display: grid; height: 49px; grid-template-columns: 1.6fr 1fr 1fr; align-items: center; gap: 15px; border-bottom: 1px solid #f0f3f1; }
-.skeleton-row span { width: 70%; height: 8px; border-radius: 5px; background: linear-gradient(90deg, #f0f4f1, #e7eee9, #f0f4f1); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
-.skeleton-row span:nth-child(2) { width: 55%; }
-.skeleton-row span:nth-child(3) { width: 75%; }
-@keyframes shimmer { to { background-position: -200% 0; } }
-@media (max-width: 620px) {
-  .panel-heading { padding: 14px; }
-  th:nth-child(3), td:nth-child(3) { display: none; }
-  th:first-child, td:first-child { padding-left: 14px; }
-  td { padding-right: 8px; padding-left: 8px; }
-  .text-link { font-size: 9px; }
+.panel-kicker {
+  margin: 0 0 3px;
+  color: var(--color-emerald);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
-@media (prefers-reduced-motion: reduce) { .skeleton-row span { animation: none; } }
+
+.product-name {
+  overflow: hidden;
+  max-width: 240px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-number {
+  color: var(--color-ink-secondary);
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+.movement-quantity {
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+.movement-quantity--in {
+  color: var(--status-success-text);
+}
+
+.movement-quantity--out {
+  color: var(--status-info-text);
+}
+
+.movement-quantity--adjustment {
+  color: var(--status-neutral-text);
+}
+
+.movement-date {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.panel-state-wrap {
+  padding: 18px 20px;
+}
+
+.movement-skeleton {
+  display: grid;
+  padding: 12px 20px;
+}
+
+.skeleton-row {
+  display: grid;
+  height: 54px;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--color-line-subtle);
+}
+
+.skeleton-row:last-child {
+  border-bottom: 0;
+}
+
+@media (max-width: 620px) {
+  th:nth-child(3),
+  td:nth-child(3) {
+    display: none;
+  }
+}
 </style>

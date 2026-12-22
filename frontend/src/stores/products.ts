@@ -9,7 +9,7 @@ export const useProductStore = defineStore('products', () => {
   const products = ref<Product[]>([])
   const selectedProduct = ref<Product | null>(null)
   const pagination = ref<PaginationMeta | null>(null)
-  const query = reactive<ProductQuery>({ search: '', per_page: 10, page: 1 })
+  const query = reactive<ProductQuery>({ search: '', per_page: 25, page: 1 })
   const loading = ref(false)
   const detailLoading = ref(false)
   const error = ref<string | null>(null)

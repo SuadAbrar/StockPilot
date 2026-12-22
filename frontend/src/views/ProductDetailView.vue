@@ -1,12 +1,20 @@
 <script setup lang="ts">
+import ResponsiveTable from '@/components/ui/ResponsiveTable.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import ProductStockStatus from '@/components/catalog/ProductStockStatus.vue'
-import { batchService } from '@/services/batchService'
+import AppIcon from '@/components/layout/AppIcon.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import StateBanner from '@/components/ui/StateBanner.vue'
+import StatusBadge from '@/components/ui/StatusBadge.vue'
 import { getApiErrorDetails } from '@/services/apiClient'
+import { batchService } from '@/services/batchService'
 import { productService } from '@/services/productService'
 import { useProductStore } from '@/stores/products'
 import type { ProductBatch } from '@/types/catalog'
+import { formatCurrency, formatDate, formatExpiryCountdown, pluralUnit } from '@/utils/formatters'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,6 +25,8 @@ const batchesLoading = ref(false)
 const batchesError = ref<string | null>(null)
 const deleteError = ref<string | null>(null)
 const deleting = ref(false)
+const confirmDeleteOpen = ref(false)
+
 const productId = computed(() => Number(route.params.id))
 const product = computed(() => productsStore.selectedProduct)
 const wasSaved = computed(() => route.query.saved === '1')
@@ -46,157 +56,393 @@ async function loadProductBatches(id: number): Promise<void> {
   }
 }
 
-async function deleteProduct(): Promise<void> {
-  if (!product.value || !window.confirm(`Delete ${product.value.name}? This action cannot be undone.`)) return
+async function confirmDeleteProduct(): Promise<void> {
+  if (!product.value) return
 
   deleting.value = true
   deleteError.value = null
 
   try {
     await productService.deleteProduct(product.value.id)
+    confirmDeleteOpen.value = false
     await router.push('/products')
   } catch (error: unknown) {
     deleteError.value = getApiErrorDetails(error).message
+    confirmDeleteOpen.value = false
   } finally {
     deleting.value = false
   }
 }
-
-function formatPrice(amount: string): string {
-  return new Intl.NumberFormat('en-ET', { style: 'currency', currency: 'ETB', maximumFractionDigits: 2 }).format(Number(amount))
-}
-
-function formatDate(value: string): string {
-  const date = new Date(`${value}T00:00:00`)
-
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
-}
-
-function expiryStatus(batch: ProductBatch): string {
-  if (batch.is_expired) return `${Math.abs(batch.days_until_expiry)} days expired`
-  if (batch.days_until_expiry === 0) return 'Expires today'
-
-  return `In ${batch.days_until_expiry} days`
-}
 </script>
 
 <template>
-  <section class="product-detail-page">
+  <section class="page-stack page-stack--detail">
     <div class="detail-toolbar">
-      <RouterLink to="/products" class="back-link">← Products</RouterLink>
+      <RouterLink to="/products" class="row-action">
+        <AppIcon name="arrow-left" :size="15" />
+        <span>Back to products</span>
+      </RouterLink>
+
       <div v-if="product" class="toolbar-actions">
-        <RouterLink :to="`/products/${product.id}/edit`" class="edit-button">Edit product</RouterLink>
-        <button type="button" class="delete-button" :disabled="deleting" @click="deleteProduct">{{ deleting ? 'Deleting…' : 'Delete' }}</button>
+        <RouterLink
+          :to="{ path: '/stock/in', query: { product_id: product.id } }"
+          class="btn btn--soft btn--sm"
+        >
+          <AppIcon name="stock-in" :size="15" />
+          <span>Receive stock</span>
+        </RouterLink>
+        <RouterLink
+          :to="{ path: '/stock/out', query: { product_id: product.id } }"
+          class="btn btn--secondary btn--sm"
+        >
+          <AppIcon name="stock-out" :size="15" />
+          <span>Issue stock</span>
+        </RouterLink>
+        <RouterLink :to="`/products/${product.id}/edit`" class="btn btn--secondary btn--sm">
+          <AppIcon name="edit" :size="15" />
+          <span>Edit</span>
+        </RouterLink>
+        <button
+          type="button"
+          class="btn btn--danger btn--sm"
+          :disabled="deleting"
+          @click="confirmDeleteOpen = true"
+        >
+          <AppIcon name="trash" :size="15" />
+          <span>{{ deleting ? 'Deleting…' : 'Delete' }}</span>
+        </button>
       </div>
     </div>
 
-    <div v-if="wasSaved" class="success-banner" role="status"><span>✓</span> Product saved successfully.</div>
-    <div v-if="deleteError" class="request-error" role="alert"><strong>Product could not be deleted</strong><span>{{ deleteError }}</span></div>
+    <StateBanner v-if="wasSaved" tone="success" message="Product saved successfully." />
 
-    <div v-if="productsStore.detailError" class="request-error" role="alert">
-      <strong>Product could not be loaded</strong><span>{{ productsStore.detailError }}</span><button type="button" @click="productsStore.fetchProduct(productId)">Try again</button>
+    <StateBanner
+      v-if="deleteError"
+      tone="error"
+      title="Product could not be deleted"
+      :message="deleteError"
+    />
+
+    <StateBanner
+      v-if="productsStore.detailError"
+      tone="error"
+      title="Product could not be loaded"
+      :message="productsStore.detailError"
+      action-label="Try again"
+      @action="productsStore.fetchProduct(productId)"
+    />
+
+    <div v-else-if="productsStore.detailLoading" class="detail-skeleton" aria-label="Loading product details">
+      <span v-for="item in 4" :key="item" class="skeleton-line" style="height: 92px; border-radius: 12px"></span>
     </div>
-    <div v-else-if="productsStore.detailLoading" class="detail-skeleton" aria-label="Loading product details"><span v-for="item in 7" :key="item"></span></div>
+
     <template v-else-if="product">
-      <section class="product-hero">
+      <section class="surface-card product-hero">
         <div class="product-identity">
-          <span class="medicine-mark">Rx</span>
-          <div><p class="page-kicker">{{ product.category?.name ?? 'PRODUCT' }} · SKU {{ product.sku }}</p><h2>{{ product.name }}</h2><p>{{ product.generic_name || 'Generic name not set' }} <span>·</span> {{ product.unit }}</p></div>
+          <span class="medicine-mark" aria-hidden="true">Rx</span>
+          <PageHeader
+            :kicker="`${product.category?.name ?? 'PRODUCT'} · SKU ${product.sku}`"
+            :title="product.name"
+            :subtitle="`${product.generic_name || 'Generic name not set'} · ${product.unit} · Reorder at ${product.reorder_level.toLocaleString()}`"
+          />
         </div>
-        <div class="hero-badges"><ProductStockStatus :available-stock="product.available_stock" :reorder-level="product.reorder_level" /><span class="active-label" :class="{ 'active-label--inactive': !product.is_active }"><i></i>{{ product.is_active ? 'Active product' : 'Inactive product' }}</span></div>
+        <div class="hero-badges">
+          <ProductStockStatus
+            :available-stock="product.available_stock"
+            :reorder-level="product.reorder_level"
+          />
+          <StatusBadge
+            :label="product.is_active ? 'Active product' : 'Inactive product'"
+            :tone="product.is_active ? 'success' : 'neutral'"
+          />
+        </div>
       </section>
 
-      <section class="stock-summary">
-        <div class="summary-item"><span>Physical stock</span><strong>{{ product.physical_stock.toLocaleString() }} <small>{{ product.unit }}s</small></strong><small>All positive batches</small></div>
-        <div class="summary-item summary-item--green"><span>Available stock</span><strong>{{ product.available_stock.toLocaleString() }} <small>{{ product.unit }}s</small></strong><small>Non-expired batches</small></div>
-        <div class="summary-item summary-item--red"><span>Expired stock</span><strong>{{ product.expired_stock.toLocaleString() }} <small>{{ product.unit }}s</small></strong><small>Held in expired batches</small></div>
-        <div class="summary-item"><span>Selling price</span><strong>{{ formatPrice(product.selling_price) }}</strong><small>Per {{ product.unit }}</small></div>
+      <section class="surface-card stock-summary">
+        <div class="summary-item">
+          <span>Physical stock</span>
+          <strong class="tabular-nums">
+            {{ product.physical_stock.toLocaleString() }}
+            <small>{{ pluralUnit(product.unit) }}</small>
+          </strong>
+          <small>All positive batches</small>
+        </div>
+        <div class="summary-item summary-item--green">
+          <span>Available stock</span>
+          <strong class="tabular-nums">
+            {{ product.available_stock.toLocaleString() }}
+            <small>{{ pluralUnit(product.unit) }}</small>
+          </strong>
+          <small>Non-expired batches</small>
+        </div>
+        <div class="summary-item summary-item--red">
+          <span>Expired stock</span>
+          <strong class="tabular-nums">
+            {{ product.expired_stock.toLocaleString() }}
+            <small>{{ pluralUnit(product.unit) }}</small>
+          </strong>
+          <small>Held in expired batches</small>
+        </div>
+        <div class="summary-item">
+          <span>Selling price</span>
+          <strong class="tabular-nums">{{ formatCurrency(product.selling_price) }}</strong>
+          <small>Per {{ product.unit }}</small>
+        </div>
       </section>
 
-      <section class="batches-card">
-        <div class="batches-heading"><div><p class="page-kicker">INVENTORY TRACEABILITY</p><h3>Product batches</h3><p>Expiry and on-hand balances for this medicine.</p></div><RouterLink to="/batches" class="view-batches">All batches <span>→</span></RouterLink></div>
-        <div v-if="batchesError" class="batch-error" role="alert"><span>{{ batchesError }}</span><button type="button" @click="loadProductBatches(productId)">Try again</button></div>
-        <div v-else-if="batchesLoading" class="batch-skeleton"><span v-for="row in 3" :key="row"></span></div>
-        <div v-else-if="batches.length === 0" class="batch-empty"><strong>No batches recorded</strong><span>Stock receipts for this product will appear here.</span></div>
-        <div v-else class="batch-table-wrap">
-          <table><thead><tr><th>BATCH NUMBER</th><th>SUPPLIER</th><th>EXPIRY DATE</th><th>STATUS</th><th>REMAINING</th><th>UNIT COST</th></tr></thead>
-            <tbody><tr v-for="batch in batches" :key="batch.id">
-              <td><strong>{{ batch.batch_number }}</strong></td>
-              <td>{{ batch.supplier?.name ?? 'Not recorded' }}</td>
-              <td>{{ formatDate(batch.expiry_date) }}</td>
-              <td><span class="expiry-badge" :class="batch.is_expired ? 'expiry-badge--expired' : batch.days_until_expiry <= 30 ? 'expiry-badge--soon' : 'expiry-badge--ok'"><i></i>{{ expiryStatus(batch) }}</span></td>
-              <td class="batch-quantity">{{ batch.quantity_on_hand.toLocaleString() }} {{ product.unit }}s</td>
-              <td>{{ formatPrice(batch.unit_cost) }}</td>
-            </tr></tbody>
+      <section class="surface-card">
+        <div class="table-header">
+          <div>
+            <p class="section-kicker">INVENTORY TRACEABILITY</p>
+            <h2 class="table-header__title">Product batches</h2>
+            <p class="table-header__meta">Expiry dates and on-hand balances for this medicine.</p>
+          </div>
+          <RouterLink to="/batches" class="row-action">
+            <span>All batches</span>
+            <AppIcon name="arrow-right" :size="14" />
+          </RouterLink>
+        </div>
+
+        <div v-if="batchesError" class="panel-state-wrap">
+          <StateBanner
+            tone="error"
+            :message="batchesError"
+            action-label="Try again"
+            @action="loadProductBatches(productId)"
+          />
+        </div>
+
+        <div v-else-if="batchesLoading" class="batch-skeleton">
+          <span v-for="row in 3" :key="row" class="skeleton-line" style="height: 22px"></span>
+        </div>
+
+        <EmptyState
+          v-else-if="batches.length === 0"
+          icon="batches"
+          title="No batches recorded"
+          description="Stock receipts for this product will appear here once delivered."
+        />
+
+        <ResponsiveTable v-else>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Batch number</th>
+                <th>Supplier</th>
+                <th>Expiry date</th>
+                <th>Status</th>
+                <th class="num-col">Remaining</th>
+                <th class="num-col">Unit cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="batch in batches" :key="batch.id">
+                <td>
+                  <strong class="code-mono batch-code">{{ batch.batch_number }}</strong>
+                </td>
+                <td>{{ batch.supplier?.name ?? 'Not recorded' }}</td>
+                <td class="tabular-nums">{{ formatDate(batch.expiry_date) }}</td>
+                <td>
+                  <StatusBadge
+                    :label="formatExpiryCountdown(batch.days_until_expiry, batch.is_expired)"
+                    :tone="
+                      batch.is_expired
+                        ? 'danger'
+                        : batch.days_until_expiry <= 30
+                          ? 'warning'
+                          : 'success'
+                    "
+                  />
+                </td>
+                <td class="num-col batch-quantity">
+                  {{ batch.quantity_on_hand.toLocaleString() }} {{ pluralUnit(product.unit) }}
+                </td>
+                <td class="num-col">{{ formatCurrency(batch.unit_cost) }}</td>
+              </tr>
+            </tbody>
           </table>
-        </div>
+        </ResponsiveTable>
       </section>
     </template>
+
+    <ConfirmDialog
+      :open="confirmDeleteOpen"
+      :title="`Delete ${product?.name ?? 'product'}?`"
+      message="This will remove the product from the pharmacy catalog. Products with existing inventory batches may be blocked by the server."
+      confirm-label="Delete product"
+      :busy="deleting"
+      danger
+      @cancel="confirmDeleteOpen = false"
+      @confirm="confirmDeleteProduct"
+    />
   </section>
 </template>
 
 <style scoped>
-.product-detail-page { display: grid; max-width: 1240px; gap: 15px; margin: 0 auto; }
-.detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.back-link { color: #16865b; font-size: 9px; font-weight: 650; text-decoration: none; }
-.toolbar-actions { display: flex; align-items: center; gap: 7px; }
-.edit-button, .delete-button { min-height: 33px; display: inline-flex; align-items: center; padding: 0 11px; border-radius: 7px; font-size: 9px; font-weight: 650; text-decoration: none; }
-.edit-button { border: 1px solid #dce9e0; color: #2b754f; background: white; }
-.delete-button { border: 1px solid #f0d5d2; color: #b33c36; background: #fff8f7; }
-.delete-button:disabled { opacity: .5; }
-.success-banner { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #d6ebdd; border-radius: 8px; color: #2a704b; background: #f1faf4; font-size: 9px; }
-.success-banner span { display: grid; width: 17px; height: 17px; place-items: center; border-radius: 50%; color: white; background: #16865b; font-size: 10px; }
-.request-error { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; padding: 12px 14px; border: 1px solid #f0d5d2; border-radius: 9px; color: #a4413a; background: #fff8f7; font-size: 9px; }
-.request-error strong { font-size: 10px; }
-.request-error button { padding: 6px 9px; border: 1px solid #efcdca; border-radius: 7px; color: #a3332d; background: white; font-size: 9px; }
-.product-hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px; border: 1px solid #e4ece6; border-radius: 13px; background: linear-gradient(110deg, #fff, #f8fcf9); }
-.product-identity { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.medicine-mark { display: grid; width: 51px; height: 51px; flex: 0 0 51px; place-items: center; border-radius: 15px; color: #16865b; background: #e8f5ee; font-size: 16px; font-weight: 750; }
-.page-kicker { margin: 0 0 6px; color: #16865b; font-size: 8px; font-weight: 750; letter-spacing: .8px; }
-h2 { margin: 0; color: #1a3027; font-size: 23px; font-weight: 720; letter-spacing: -.65px; }
-.product-identity p:last-child { margin: 5px 0 0; color: #7c8982; font-size: 9px; }
-.product-identity p:last-child span { padding: 0 3px; color: #b2bcb6; }
-.hero-badges { display: grid; justify-items: end; gap: 7px; }
-.active-label { display: inline-flex; align-items: center; gap: 5px; color: #357554; font-size: 8px; }
-.active-label i { width: 5px; height: 5px; border-radius: 50%; background: #16865b; }
-.active-label--inactive { color: #838d87; }
-.active-label--inactive i { background: #a5aea8; }
-.stock-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border: 1px solid #e6ece8; border-radius: 12px; background: white; }
-.summary-item { display: grid; gap: 5px; padding: 15px 17px; }
-.summary-item + .summary-item { border-left: 1px solid #edf1ee; }
-.summary-item > span { color: #7e8b84; font-size: 9px; }
-.summary-item > strong { color: #2d4338; font-size: 18px; font-weight: 720; letter-spacing: -.4px; white-space: nowrap; }
-.summary-item > strong small { color: #8c9991; font-size: 8px; font-weight: 500; letter-spacing: 0; }
-.summary-item > small { color: #9aa59f; font-size: 8px; }
-.summary-item--green > strong { color: #16865b; }
-.summary-item--red > strong { color: #bd3934; }
-.batches-card { overflow: hidden; border: 1px solid #e6ece8; border-radius: 12px; background: white; box-shadow: 0 5px 17px #17382a05; }
-.batches-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 18px; border-bottom: 1px solid #edf1ee; }
-.batches-heading h3 { margin: 0; color: #263d32; font-size: 12px; font-weight: 700; }
-.batches-heading p:last-child { margin: 4px 0 0; color: #8a9790; font-size: 9px; }
-.view-batches { color: #16865b; font-size: 9px; font-weight: 650; text-decoration: none; white-space: nowrap; }
-.view-batches span { padding-left: 3px; }
-.batch-table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; text-align: left; }
-th { height: 36px; padding: 0 11px; color: #91a097; background: #fafcfb; font-size: 7px; font-weight: 750; letter-spacing: .5px; white-space: nowrap; }
-td { height: 51px; padding: 8px 11px; border-top: 1px solid #f0f3f1; color: #64736b; font-size: 9px; white-space: nowrap; }
-th:first-child, td:first-child { padding-left: 18px; }
-td:first-child strong { color: #33493e; font-size: 9px; font-weight: 650; }
-.expiry-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 8px; font-weight: 650; }
-.expiry-badge i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-.expiry-badge--ok { color: #397b56; }
-.expiry-badge--soon { color: #a37112; }
-.expiry-badge--expired { color: #bd3934; }
-.batch-quantity { color: #344a3d; font-weight: 650; }
-.batch-error, .batch-empty { display: flex; min-height: 120px; align-items: center; justify-content: center; gap: 10px; padding: 18px; color: #829087; font-size: 9px; }
-.batch-error { color: #a4413a; }
-.batch-error button { padding: 6px 9px; border: 1px solid #efcdca; border-radius: 7px; color: #a3332d; background: white; font-size: 9px; }
-.batch-empty { flex-direction: column; gap: 5px; }
-.batch-empty strong { color: #465a50; font-size: 10px; }
-.batch-skeleton { display: grid; gap: 10px; padding: 14px 18px; }
-.batch-skeleton span { height: 20px; border-radius: 6px; background: #f0f4f1; }
-.detail-skeleton { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.detail-skeleton span { height: 75px; border: 1px solid #e8eeea; border-radius: 10px; background: white; }
-@media (max-width: 820px) { .stock-summary { grid-template-columns: repeat(2, 1fr); } .summary-item:nth-child(3) { border-left: 0; border-top: 1px solid #edf1ee; } .summary-item:nth-child(4) { border-top: 1px solid #edf1ee; } }
-@media (max-width: 560px) { .product-hero { align-items: flex-start; flex-direction: column; padding: 17px; } .hero-badges { display: flex; align-items: center; justify-items: start; } .stock-summary { grid-template-columns: 1fr 1fr; } .summary-item { padding: 13px 11px; } .summary-item > strong { font-size: 16px; } .detail-skeleton { grid-template-columns: repeat(2, 1fr); } .request-error { grid-template-columns: 1fr auto; } .request-error span { grid-column: 1 / -1; grid-row: 2; } }
+.detail-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 24px;
+  background: linear-gradient(110deg, var(--color-white), var(--color-surface-subtle));
+}
+
+.product-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 16px;
+}
+
+.medicine-mark {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  place-items: center;
+  border-radius: var(--radius-md);
+  color: var(--status-success-text);
+  background: var(--status-success-bg);
+  border: 1px solid var(--status-success-border);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.hero-badges {
+  display: grid;
+  flex: 0 0 auto;
+  justify-items: end;
+  gap: 8px;
+}
+
+.stock-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.summary-item {
+  display: grid;
+  gap: 5px;
+  padding: 18px 20px;
+}
+
+.summary-item + .summary-item {
+  border-left: 1px solid var(--color-line-subtle);
+}
+
+.summary-item > span {
+  color: var(--color-muted);
+  font-size: var(--text-ui);
+  font-weight: 500;
+}
+
+.summary-item > strong {
+  color: var(--color-ink);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.summary-item > strong small {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+.summary-item > small {
+  color: var(--color-muted-soft);
+  font-size: var(--text-caption);
+}
+
+.summary-item--green > strong {
+  color: var(--status-success-text);
+}
+
+.summary-item--red > strong {
+  color: var(--status-danger-text);
+}
+
+.section-kicker {
+  margin: 0 0 3px;
+  color: var(--color-emerald);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.batch-code {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.batch-quantity {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.panel-state-wrap {
+  padding: 16px 20px;
+}
+
+.batch-skeleton {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+.detail-skeleton {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 860px) {
+  .stock-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .summary-item:nth-child(3) {
+    border-top: 1px solid var(--color-line-subtle);
+    border-left: 0;
+  }
+
+  .summary-item:nth-child(4) {
+    border-top: 1px solid var(--color-line-subtle);
+  }
+
+  .detail-skeleton {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .product-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 18px;
+  }
+
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-items: start;
+  }
+}
 </style>

@@ -10,7 +10,7 @@ const route = useRoute()
     <div class="page-intro">
       <div>
         <p class="eyebrow">{{ route.meta.section ?? 'STOCKPILOT WORKSPACE' }}</p>
-        <h2>{{ route.meta.title }}</h2>
+        <h1>{{ route.meta.title }}</h1>
         <p class="intro-copy">{{ route.meta.description }}</p>
       </div>
       <span class="stage-pill"><span></span> Integration in progress</span>
@@ -25,8 +25,8 @@ const route = useRoute()
         <div class="illustration-leaf illustration-leaf--two"></div>
       </div>
       <div class="welcome-content">
-        <span class="welcome-label"><AppIcon name="batches" :size="15" /> PHASE 5 · VUE INTEGRATION</span>
-        <h3>This workspace is ready to connect</h3>
+        <span class="welcome-label"><AppIcon name="batches" :size="16" /> PHASE 5 · VUE INTEGRATION</span>
+        <h2>This workspace is ready to connect</h2>
         <p>
           The application shell and API foundation are in place. This module will be connected to the
           live StockPilot API in its approved implementation stage.
@@ -36,8 +36,11 @@ const route = useRoute()
     </div>
 
     <div class="foundation-note">
-      <div class="note-check">✓</div>
-      <div><strong>No sample inventory is shown</strong><p>Once connected, values and status will come directly from the Laravel API.</p></div>
+      <div class="note-check"><AppIcon name="check" :size="15" /></div>
+      <div>
+        <strong>No sample inventory is shown</strong>
+        <p>Once connected, values and status will come directly from the Laravel API.</p>
+      </div>
     </div>
   </section>
 </template>

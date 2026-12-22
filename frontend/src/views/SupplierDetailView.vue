@@ -1,30 +1,45 @@
 <script setup lang="ts">
+import ResponsiveTable from '@/components/ui/ResponsiveTable.vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { supplierBatchService } from '@/services/supplierBatchService'
+import AppIcon from '@/components/layout/AppIcon.vue'
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import StateBanner from '@/components/ui/StateBanner.vue'
+import StatusBadge from '@/components/ui/StatusBadge.vue'
 import { getApiErrorDetails } from '@/services/apiClient'
+import { supplierBatchService } from '@/services/supplierBatchService'
 import { supplierService } from '@/services/supplierService'
 import { useSupplierStore } from '@/stores/suppliers'
 import type { SupplierBatch } from '@/types/suppliers'
+import { formatCurrency, formatDate, formatExpiryCountdown } from '@/utils/formatters'
 
 const route = useRoute()
 const router = useRouter()
 const supplierStore = useSupplierStore()
+
 const batches = ref<SupplierBatch[]>([])
 const batchesLoading = ref(false)
 const batchesError = ref<string | null>(null)
 const deleting = ref(false)
 const deleteError = ref<string | null>(null)
+const confirmDeleteOpen = ref(false)
+
 const supplierId = computed(() => Number(route.params.id))
 const supplier = computed(() => supplierStore.selectedSupplier)
 const wasSaved = computed(() => route.query.saved === '1')
 
-watch(() => route.params.id, (id) => {
-  const parsed = Number(id)
-  if (!Number.isInteger(parsed) || parsed < 1) return
-  void supplierStore.fetchSupplier(parsed)
-  void loadBatches(parsed)
-}, { immediate: true })
+watch(
+  () => route.params.id,
+  (id) => {
+    const parsed = Number(id)
+    if (!Number.isInteger(parsed) || parsed < 1) return
+    void supplierStore.fetchSupplier(parsed)
+    void loadBatches(parsed)
+  },
+  { immediate: true },
+)
 
 async function loadBatches(id: number): Promise<void> {
   batchesLoading.value = true
@@ -38,105 +53,331 @@ async function loadBatches(id: number): Promise<void> {
   }
 }
 
-async function deleteSupplier(): Promise<void> {
-  if (!supplier.value || !window.confirm(`Delete ${supplier.value.name}? This action cannot be undone.`)) return
+async function confirmDeleteSupplier(): Promise<void> {
+  if (!supplier.value) return
   deleting.value = true
   deleteError.value = null
   try {
     await supplierService.deleteSupplier(supplier.value.id)
+    confirmDeleteOpen.value = false
     await router.push('/suppliers')
   } catch (error: unknown) {
     deleteError.value = getApiErrorDetails(error).message
+    confirmDeleteOpen.value = false
   } finally {
     deleting.value = false
   }
 }
-
-function formatDate(value: string | null): string {
-  if (!value) return '—'
-  const date = new Date(`${value}T00:00:00`)
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('en', { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
-}
-
-function expiryStatus(batch: SupplierBatch): string {
-  if (batch.is_expired) return `${Math.abs(batch.days_until_expiry)} days expired`
-  return batch.days_until_expiry === 0 ? 'Expires today' : `In ${batch.days_until_expiry} days`
-}
 </script>
 
 <template>
-  <section class="supplier-detail-page">
-    <div class="detail-toolbar"><RouterLink to="/suppliers" class="back-link">← Suppliers</RouterLink><div v-if="supplier" class="toolbar-actions"><RouterLink :to="`/suppliers/${supplier.id}/edit`" class="edit-button">Edit supplier</RouterLink><button type="button" class="delete-button" :disabled="deleting" @click="deleteSupplier">{{ deleting ? 'Deleting…' : 'Delete' }}</button></div></div>
-    <div v-if="wasSaved" class="success-banner" role="status">✓ Supplier saved successfully.</div>
-    <div v-if="deleteError" class="request-error" role="alert"><strong>Supplier could not be deleted</strong><span>{{ deleteError }}</span></div>
-    <div v-if="supplierStore.detailError" class="request-error" role="alert"><strong>Supplier could not be loaded</strong><span>{{ supplierStore.detailError }}</span><button type="button" @click="supplierStore.fetchSupplier(supplierId)">Try again</button></div>
-    <div v-else-if="supplierStore.detailLoading" class="detail-skeleton" aria-label="Loading supplier details"><span v-for="item in 5" :key="item"></span></div>
+  <section class="page-stack page-stack--detail">
+    <div class="detail-toolbar">
+      <RouterLink to="/suppliers" class="row-action">
+        <AppIcon name="arrow-left" :size="15" />
+        <span>Back to suppliers</span>
+      </RouterLink>
+      <div v-if="supplier" class="toolbar-actions">
+        <RouterLink :to="`/suppliers/${supplier.id}/edit`" class="btn btn--secondary btn--sm">
+          <AppIcon name="edit" :size="15" />
+          <span>Edit supplier</span>
+        </RouterLink>
+        <button
+          type="button"
+          class="btn btn--danger btn--sm"
+          :disabled="deleting"
+          @click="confirmDeleteOpen = true"
+        >
+          <AppIcon name="trash" :size="15" />
+          <span>{{ deleting ? 'Deleting…' : 'Delete' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <StateBanner v-if="wasSaved" tone="success" message="Supplier saved successfully." />
+
+    <StateBanner
+      v-if="deleteError"
+      tone="error"
+      title="Supplier could not be deleted"
+      :message="deleteError"
+    />
+
+    <StateBanner
+      v-if="supplierStore.detailError"
+      tone="error"
+      title="Supplier could not be loaded"
+      :message="supplierStore.detailError"
+      action-label="Try again"
+      @action="supplierStore.fetchSupplier(supplierId)"
+    />
+
+    <div
+      v-else-if="supplierStore.detailLoading"
+      class="detail-skeleton"
+      aria-label="Loading supplier details"
+    >
+      <span v-for="item in 4" :key="item" class="skeleton-line" style="height: 86px; border-radius: 12px"></span>
+    </div>
+
     <template v-else-if="supplier">
-      <section class="supplier-hero"><span class="supplier-mark">SC</span><div class="supplier-identity"><p class="page-kicker">SUPPLIER PROFILE</p><h2>{{ supplier.name }}</h2><span class="status-label" :class="{ 'status-label--inactive': !supplier.is_active }"><i></i>{{ supplier.is_active ? 'Active supplier' : 'Inactive supplier' }}</span></div></section>
-      <section class="contact-grid">
-        <article><span>Contact person</span><strong>{{ supplier.contact_person || 'Not provided' }}</strong></article>
-        <article><span>Phone</span><strong>{{ supplier.phone || 'Not provided' }}</strong></article>
-        <article><span>Email</span><strong>{{ supplier.email || 'Not provided' }}</strong></article>
-        <article><span>Address</span><strong>{{ supplier.address || 'Not provided' }}</strong></article>
+      <section class="surface-card supplier-hero">
+        <div class="supplier-identity">
+          <span class="supplier-mark" aria-hidden="true">SC</span>
+          <PageHeader kicker="SUPPLIER PROFILE" :title="supplier.name" />
+        </div>
+        <StatusBadge
+          :label="supplier.is_active ? 'Active supplier' : 'Inactive supplier'"
+          :tone="supplier.is_active ? 'success' : 'neutral'"
+        />
       </section>
-      <section class="batches-card"><div class="batches-heading"><div><p class="page-kicker">DELIVERY TRACEABILITY</p><h3>Associated batches</h3><p>Inventory batches recorded against this supplier.</p></div><RouterLink to="/batches" class="view-batches">All batches →</RouterLink></div>
-        <div v-if="batchesError" class="batch-message batch-message--error" role="alert">{{ batchesError }} <button type="button" @click="loadBatches(supplierId)">Try again</button></div>
-        <div v-else-if="batchesLoading" class="batch-skeleton"><span v-for="item in 3" :key="item"></span></div>
-        <div v-else-if="batches.length === 0" class="batch-message"><strong>No associated batches</strong><span>Received inventory linked to this supplier will appear here.</span></div>
-        <div v-else class="table-scroll"><table><thead><tr><th>BATCH</th><th>PRODUCT</th><th>EXPIRY</th><th>STATUS</th><th>REMAINING</th><th>UNIT COST</th></tr></thead><tbody><tr v-for="batch in batches" :key="batch.id"><td><strong>{{ batch.batch_number }}</strong></td><td>{{ batch.product?.name ?? 'Product unavailable' }}</td><td>{{ formatDate(batch.expiry_date) }}</td><td><span class="expiry-label" :class="batch.is_expired ? 'expiry-label--expired' : batch.days_until_expiry <= 30 ? 'expiry-label--soon' : 'expiry-label--ok'">{{ expiryStatus(batch) }}</span></td><td>{{ batch.quantity_on_hand.toLocaleString() }}</td><td>ETB {{ Number(batch.unit_cost).toFixed(2) }}</td></tr></tbody></table></div>
+
+      <section class="surface-card contact-grid">
+        <article>
+          <span>Contact person</span>
+          <strong>{{ supplier.contact_person || 'Not provided' }}</strong>
+        </article>
+        <article>
+          <span>Phone</span>
+          <strong class="tabular-nums">{{ supplier.phone || 'Not provided' }}</strong>
+        </article>
+        <article>
+          <span>Email</span>
+          <strong>{{ supplier.email || 'Not provided' }}</strong>
+        </article>
+        <article>
+          <span>Address</span>
+          <strong>{{ supplier.address || 'Not provided' }}</strong>
+        </article>
+      </section>
+
+      <section class="surface-card">
+        <div class="table-header">
+          <div>
+            <p class="section-kicker">DELIVERY TRACEABILITY</p>
+            <h2 class="table-header__title">Associated batches</h2>
+            <p class="table-header__meta">Inventory batches recorded against this supplier.</p>
+          </div>
+          <RouterLink to="/batches" class="row-action">
+            <span>All batches</span>
+            <AppIcon name="arrow-right" :size="14" />
+          </RouterLink>
+        </div>
+
+        <div v-if="batchesError" class="panel-state-wrap">
+          <StateBanner
+            tone="error"
+            :message="batchesError"
+            action-label="Try again"
+            @action="loadBatches(supplierId)"
+          />
+        </div>
+
+        <div v-else-if="batchesLoading" class="batch-skeleton">
+          <span v-for="item in 3" :key="item" class="skeleton-line" style="height: 22px"></span>
+        </div>
+
+        <EmptyState
+          v-else-if="batches.length === 0"
+          icon="batches"
+          title="No associated batches"
+          description="Received inventory linked to this supplier will appear here."
+        />
+
+        <ResponsiveTable v-else>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Batch</th>
+                <th>Product</th>
+                <th>Expiry</th>
+                <th>Status</th>
+                <th class="num-col">Remaining</th>
+                <th class="num-col">Unit cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="batch in batches" :key="batch.id">
+                <td>
+                  <strong class="code-mono batch-code">{{ batch.batch_number }}</strong>
+                </td>
+                <td>
+                  <RouterLink
+                    v-if="batch.product"
+                    :to="`/products/${batch.product.id}`"
+                    class="row-action"
+                  >
+                    {{ batch.product.name }}
+                  </RouterLink>
+                  <span v-else>Product unavailable</span>
+                </td>
+                <td class="tabular-nums">{{ formatDate(batch.expiry_date) }}</td>
+                <td>
+                  <StatusBadge
+                    :label="formatExpiryCountdown(batch.days_until_expiry, batch.is_expired)"
+                    :tone="
+                      batch.is_expired
+                        ? 'danger'
+                        : batch.days_until_expiry <= 30
+                          ? 'warning'
+                          : 'success'
+                    "
+                  />
+                </td>
+                <td class="num-col">{{ batch.quantity_on_hand.toLocaleString() }}</td>
+                <td class="num-col">{{ formatCurrency(batch.unit_cost) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </ResponsiveTable>
       </section>
     </template>
+
+    <ConfirmDialog
+      :open="confirmDeleteOpen"
+      :title="`Delete ${supplier?.name ?? 'supplier'}?`"
+      message="This will remove the supplier from the directory. Suppliers linked to inventory batches may be blocked by the server."
+      confirm-label="Delete supplier"
+      :busy="deleting"
+      danger
+      @cancel="confirmDeleteOpen = false"
+      @confirm="confirmDeleteSupplier"
+    />
   </section>
 </template>
 
 <style scoped>
-.supplier-detail-page { display: grid; max-width: 1240px; gap: 14px; margin: 0 auto; }
-.detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.back-link { color: #16865b; font-size: 9px; font-weight: 650; text-decoration: none; }
-.toolbar-actions { display: flex; gap: 7px; }
-.edit-button, .delete-button { display: inline-flex; min-height: 33px; align-items: center; padding: 0 11px; border-radius: 7px; font-size: 9px; font-weight: 650; text-decoration: none; }
-.edit-button { border: 1px solid #dce9e0; color: #2b754f; background: white; }
-.delete-button { border: 1px solid #f0d5d2; color: #b33c36; background: #fff8f7; }
-.delete-button:disabled { opacity: .5; }
-.success-banner { padding: 10px 12px; border: 1px solid #d6ebdd; border-radius: 8px; color: #2a704b; background: #f1faf4; font-size: 9px; }
-.request-error { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 12px 14px; border: 1px solid #f0d5d2; border-radius: 9px; color: #a4413a; background: #fff8f7; font-size: 9px; }
-.request-error strong { font-size: 10px; }
-.request-error button, .batch-message button { padding: 6px 9px; border: 1px solid #efcdca; border-radius: 7px; color: #a3332d; background: white; font-size: 8px; }
-.supplier-hero { display: flex; align-items: center; gap: 13px; padding: 20px; border: 1px solid #e4ece6; border-radius: 12px; background: linear-gradient(110deg, white, #f8fcf9); }
-.supplier-mark { display: grid; width: 47px; height: 47px; flex: 0 0 47px; place-items: center; border-radius: 14px; color: #16865b; background: #e8f5ee; font-size: 12px; font-weight: 750; }
-.page-kicker { margin: 0 0 5px; color: #16865b; font-size: 8px; font-weight: 750; letter-spacing: .8px; }
-h2 { margin: 0 0 7px; color: #1a3027; font-size: 22px; font-weight: 720; }
-.status-label { display: inline-flex; align-items: center; gap: 5px; color: #357554; font-size: 8px; }
-.status-label i { width: 5px; height: 5px; border-radius: 50%; background: #16865b; }
-.status-label--inactive { color: #838d87; }
-.status-label--inactive i { background: #a5aea8; }
-.contact-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border: 1px solid #e6ece8; border-radius: 11px; background: white; }
-.contact-grid article { display: grid; align-content: start; gap: 7px; min-height: 75px; padding: 13px; }
-.contact-grid article + article { border-left: 1px solid #edf1ee; }
-.contact-grid article span { color: #849189; font-size: 8px; }
-.contact-grid article strong { overflow-wrap: anywhere; color: #354a3e; font-size: 9px; font-weight: 600; }
-.batches-card { overflow: hidden; border: 1px solid #e6ece8; border-radius: 12px; background: white; }
-.batches-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px; border-bottom: 1px solid #edf1ee; }
-.batches-heading h3 { margin: 0; color: #263d32; font-size: 12px; }
-.batches-heading p:last-child { margin: 4px 0 0; color: #8a9790; font-size: 9px; }
-.view-batches { color: #16865b; font-size: 9px; font-weight: 650; text-decoration: none; white-space: nowrap; }
-.table-scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; text-align: left; }
-th { height: 35px; padding: 0 10px; color: #91a097; background: #fafcfb; font-size: 7px; font-weight: 750; letter-spacing: .45px; white-space: nowrap; }
-th:first-child, td:first-child { padding-left: 16px; }
-td { height: 46px; padding: 8px 10px; border-top: 1px solid #f0f3f1; color: #637269; font-size: 8px; white-space: nowrap; }
-td:first-child strong { color: #33493e; }
-.expiry-label { font-size: 8px; font-weight: 650; }
-.expiry-label--ok { color: #397b56; }
-.expiry-label--soon { color: #a37112; }
-.expiry-label--expired { color: #bd3934; }
-.batch-message { display: flex; min-height: 110px; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #839087; font-size: 9px; }
-.batch-message strong { color: #465a50; font-size: 10px; }
-.batch-message--error { flex-direction: row; color: #a4413a; }
-.batch-skeleton { display: grid; gap: 9px; padding: 15px; }
-.batch-skeleton span { height: 20px; border-radius: 5px; background: #f0f4f1; }
-.detail-skeleton { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
-.detail-skeleton span { height: 75px; border: 1px solid #e8eeea; border-radius: 10px; background: white; }
-@media (max-width: 800px) { .contact-grid { grid-template-columns: repeat(2, 1fr); } .contact-grid article:nth-child(3) { border-left: 0; border-top: 1px solid #edf1ee; } .contact-grid article:nth-child(4) { border-top: 1px solid #edf1ee; } }
-@media (max-width: 560px) { .contact-grid { grid-template-columns: 1fr; } .contact-grid article + article { border-top: 1px solid #edf1ee; border-left: 0; } .request-error { grid-template-columns: 1fr auto; } .request-error span { grid-column: 1 / -1; } }
+.detail-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.supplier-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px;
+  background: linear-gradient(110deg, var(--color-white), var(--color-surface-subtle));
+}
+
+.supplier-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 16px;
+}
+
+.supplier-mark {
+  display: grid;
+  width: 50px;
+  height: 50px;
+  flex: 0 0 50px;
+  place-items: center;
+  border: 1px solid var(--status-success-border);
+  border-radius: var(--radius-md);
+  color: var(--status-success-text);
+  background: var(--status-success-bg);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.contact-grid article {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 86px;
+  padding: 16px 20px;
+}
+
+.contact-grid article + article {
+  border-left: 1px solid var(--color-line-subtle);
+}
+
+.contact-grid article span {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.contact-grid article strong {
+  overflow-wrap: anywhere;
+  color: var(--color-ink);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.section-kicker {
+  margin: 0 0 3px;
+  color: var(--color-emerald);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.batch-code {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.panel-state-wrap {
+  padding: 16px 20px;
+}
+
+.batch-skeleton {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+.detail-skeleton {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 840px) {
+  .contact-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .contact-grid article:nth-child(3) {
+    border-top: 1px solid var(--color-line-subtle);
+    border-left: 0;
+  }
+
+  .contact-grid article:nth-child(4) {
+    border-top: 1px solid var(--color-line-subtle);
+  }
+
+  .detail-skeleton {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-grid article + article {
+    border-top: 1px solid var(--color-line-subtle);
+    border-left: 0;
+  }
+}
 </style>

@@ -11,7 +11,7 @@ export const useBatchStore = defineStore('batches', () => {
   const query = reactive<BatchQuery & { status_filter: BatchStatusFilter }>({
     search: '',
     status_filter: '',
-    per_page: 10,
+    per_page: 25,
     page: 1,
   })
   const loading = ref(false)

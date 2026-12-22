@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import StateBanner from '@/components/ui/StateBanner.vue'
 import type { Supplier, SupplierPayload } from '@/types/suppliers'
 
 const props = defineProps<{
@@ -48,43 +49,302 @@ function submit(): void {
 
 <template>
   <form class="supplier-form" @submit.prevent="submit">
-    <section class="form-card">
-      <div class="form-card-heading"><div><h3>Supplier information</h3><p>Keep supplier contact details available when receiving stock.</p></div><span class="required-note">* Required</span></div>
-      <div v-if="submitError" class="submit-error" role="alert">{{ submitError }}</div>
+    <StateBanner v-if="submitError" tone="error" :message="submitError" />
+
+    <section class="surface-card">
+      <div class="form-section-heading">
+        <span class="step-badge">01</span>
+        <div>
+          <h2>Supplier information</h2>
+          <p>Keep supplier contact details available when receiving stock.</p>
+        </div>
+        <span class="required-note">* Required</span>
+      </div>
+
       <div class="form-grid">
-        <label class="form-field form-field--wide"><span>Supplier name <b>*</b></span><input v-model="form.name" required maxlength="150" autocomplete="organization" placeholder="e.g. GreenCross Medical Distributors" /><small v-if="fieldErrors.name?.[0]" class="field-error">{{ fieldErrors.name[0] }}</small></label>
-        <label class="form-field"><span>Contact person</span><input v-model="form.contact_person" maxlength="100" autocomplete="name" placeholder="Full name" /><small v-if="fieldErrors.contact_person?.[0]" class="field-error">{{ fieldErrors.contact_person[0] }}</small></label>
-        <label class="form-field"><span>Phone</span><input v-model="form.phone" maxlength="30" type="tel" autocomplete="tel" placeholder="+251 …" /><small v-if="fieldErrors.phone?.[0]" class="field-error">{{ fieldErrors.phone[0] }}</small></label>
-        <label class="form-field"><span>Email</span><input v-model="form.email" maxlength="150" type="email" autocomplete="email" placeholder="contact@example.com" /><small v-if="fieldErrors.email?.[0]" class="field-error">{{ fieldErrors.email[0] }}</small></label>
-        <label class="form-field"><span>Directory status</span><select v-model="form.is_active"><option :value="true">Active</option><option :value="false">Inactive</option></select><small v-if="fieldErrors.is_active?.[0]" class="field-error">{{ fieldErrors.is_active[0] }}</small></label>
-        <label class="form-field form-field--wide"><span>Address</span><textarea v-model="form.address" maxlength="2000" rows="3" autocomplete="street-address" placeholder="Street, city, or other delivery details"></textarea><small v-if="fieldErrors.address?.[0]" class="field-error">{{ fieldErrors.address[0] }}</small></label>
+        <label class="form-field form-field--wide">
+          <span>Supplier name <b>*</b></span>
+          <input
+            v-model="form.name"
+            class="ui-input"
+            required
+            maxlength="150"
+            autocomplete="organization"
+            placeholder="e.g. GreenCross Medical Distributors"
+            :aria-invalid="Boolean(fieldErrors.name?.[0])"
+          />
+          <small v-if="fieldErrors.name?.[0]" class="field-error">{{ fieldErrors.name[0] }}</small>
+        </label>
+
+        <label class="form-field">
+          <span>Contact person</span>
+          <input
+            v-model="form.contact_person"
+            class="ui-input"
+            maxlength="100"
+            autocomplete="name"
+            placeholder="Full name"
+            :aria-invalid="Boolean(fieldErrors.contact_person?.[0])"
+          />
+          <small v-if="fieldErrors.contact_person?.[0]" class="field-error">
+            {{ fieldErrors.contact_person[0] }}
+          </small>
+        </label>
+
+        <label class="form-field">
+          <span>Phone</span>
+          <input
+            v-model="form.phone"
+            class="ui-input tabular-nums"
+            maxlength="30"
+            type="tel"
+            autocomplete="tel"
+            placeholder="+251 …"
+            :aria-invalid="Boolean(fieldErrors.phone?.[0])"
+          />
+          <small v-if="fieldErrors.phone?.[0]" class="field-error">{{ fieldErrors.phone[0] }}</small>
+        </label>
+
+        <label class="form-field form-field--wide">
+          <span>Email</span>
+          <input
+            v-model="form.email"
+            class="ui-input"
+            maxlength="150"
+            type="email"
+            autocomplete="email"
+            placeholder="contact@example.com"
+            :aria-invalid="Boolean(fieldErrors.email?.[0])"
+          />
+          <small v-if="fieldErrors.email?.[0]" class="field-error">{{ fieldErrors.email[0] }}</small>
+        </label>
+
+        <label class="form-field form-field--wide">
+          <span>Address</span>
+          <textarea
+            v-model="form.address"
+            class="ui-textarea"
+            maxlength="2000"
+            rows="3"
+            autocomplete="street-address"
+            placeholder="Street, city, or other delivery details"
+            :aria-invalid="Boolean(fieldErrors.address?.[0])"
+          ></textarea>
+          <small v-if="fieldErrors.address?.[0]" class="field-error">
+            {{ fieldErrors.address[0] }}
+          </small>
+        </label>
+
+        <label class="active-toggle">
+          <input v-model="form.is_active" type="checkbox" />
+          <span class="toggle-indicator" aria-hidden="true"></span>
+          <span>
+            <strong>Active supplier</strong>
+            <small>Available for selection when receiving stock deliveries</small>
+          </span>
+        </label>
       </div>
     </section>
-    <div class="form-actions"><RouterLink to="/suppliers" class="cancel-action">Cancel</RouterLink><button type="submit" class="save-action" :disabled="saving">{{ saving ? 'Saving…' : initialSupplier ? 'Save changes' : 'Create supplier' }}</button></div>
+
+    <div class="form-actions">
+      <RouterLink to="/suppliers" class="btn btn--secondary">Cancel</RouterLink>
+      <button type="submit" class="btn btn--primary" :disabled="saving">
+        <span v-if="saving" class="button-spinner" aria-hidden="true"></span>
+        <span>{{ saving ? 'Saving…' : initialSupplier ? 'Save changes' : 'Create supplier' }}</span>
+      </button>
+    </div>
   </form>
 </template>
 
 <style scoped>
-.supplier-form { display: grid; gap: 13px; }
-.form-card { padding: 18px; border: 1px solid #e6ece8; border-radius: 12px; background: white; }
-.form-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid #edf1ee; }
-.form-card-heading h3 { margin: 0; color: #293f34; font-size: 12px; }
-.form-card-heading p { margin: 5px 0 0; color: #88958d; font-size: 9px; }
-.required-note { color: #9aa59f; font-size: 8px; white-space: nowrap; }
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; padding-top: 15px; }
-.form-field { display: grid; align-content: start; gap: 6px; color: #576a5f; font-size: 9px; }
-.form-field--wide { grid-column: 1 / -1; }
-.form-field > span b { color: #dc2626; }
-.form-field input, .form-field select, .form-field textarea { width: 100%; min-height: 37px; padding: 9px 10px; border: 1px solid #dfe8e2; border-radius: 7px; outline: none; color: #30463a; background: white; font: inherit; font-size: 10px; }
-.form-field textarea { resize: vertical; }
-.form-field input:focus, .form-field select:focus, .form-field textarea:focus { border-color: #55a67f; box-shadow: 0 0 0 3px #16865b16; }
-.field-error { color: #bd3934; font-size: 8px; }
-.submit-error { margin-top: 12px; padding: 10px 11px; border: 1px solid #f0d5d2; border-radius: 7px; color: #a4413a; background: #fff8f7; font-size: 9px; }
-.form-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.cancel-action, .save-action { display: inline-flex; min-height: 35px; align-items: center; justify-content: center; padding: 0 12px; border-radius: 7px; font-size: 9px; font-weight: 650; text-decoration: none; }
-.cancel-action { border: 1px solid #e1e8e3; color: #66766c; background: white; }
-.save-action { border: 1px solid #16865b; color: white; background: #16865b; }
-.save-action:hover { background: #126d49; }
-.save-action:disabled { cursor: wait; opacity: .6; }
-@media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } .form-field--wide { grid-column: auto; } }
+.supplier-form {
+  display: grid;
+  gap: 16px;
+}
+
+.form-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-line-subtle);
+}
+
+.step-badge {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border-radius: var(--radius-md);
+  color: var(--status-success-text);
+  background: var(--status-success-bg);
+  font-size: var(--text-caption);
+  font-weight: 700;
+}
+
+.form-section-heading h2 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: var(--text-section-title);
+  font-weight: 600;
+}
+
+.form-section-heading p {
+  margin: 2px 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-ui);
+}
+
+.required-note {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 16px;
+  padding: 20px;
+}
+
+.form-field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-ui);
+  font-weight: 600;
+}
+
+.form-field--wide {
+  grid-column: 1 / -1;
+}
+
+.form-field > span b {
+  color: var(--status-danger-text);
+}
+
+.field-error {
+  color: var(--status-danger-text);
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+.active-toggle {
+  position: relative;
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.active-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.toggle-indicator {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  flex: 0 0 38px;
+  border-radius: 999px;
+  background: #c2cdc7;
+  transition: background-color 0.15s ease;
+}
+
+.toggle-indicator::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  content: '';
+  transition: transform 0.15s ease;
+}
+
+.active-toggle input:checked + .toggle-indicator {
+  background: var(--color-emerald);
+}
+
+.active-toggle input:checked + .toggle-indicator::after {
+  transform: translateX(16px);
+}
+
+.active-toggle input:focus-visible + .toggle-indicator {
+  outline: 2px solid var(--color-emerald);
+  outline-offset: 2px;
+}
+
+.active-toggle > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.active-toggle strong {
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: 600;
+}
+
+.active-toggle small {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.button-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .form-field--wide,
+  .active-toggle {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle-indicator,
+  .toggle-indicator::after,
+  .button-spinner {
+    transition: none;
+    animation: none;
+  }
+}
 </style>
