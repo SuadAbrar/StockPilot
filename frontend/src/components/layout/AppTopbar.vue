@@ -1,9 +1,24 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
+import GlobalSearch from './GlobalSearch.vue'
+import NotificationCenter from './NotificationCenter.vue'
+import { useAppearance, type Appearance } from '@/composables/useAppearance'
+
+defineProps<{
+  menuOpen?: boolean
+}>()
 
 const emit = defineEmits<{ toggleMenu: [] }>()
 const route = useRoute()
+const { appearance, setAppearance } = useAppearance()
+
+const sectionLabel = computed(() => {
+  const section = typeof route.meta.section === 'string' ? route.meta.section : 'Inventory'
+  return section.toLowerCase().replace(/^./, (letter) => letter.toUpperCase())
+})
+
 const formattedDate = new Intl.DateTimeFormat('en', {
   weekday: 'short',
   day: 'numeric',
@@ -13,51 +28,184 @@ const formattedDate = new Intl.DateTimeFormat('en', {
 
 <template>
   <header class="topbar">
-    <button class="menu-button" type="button" aria-label="Open navigation" @click="emit('toggleMenu')">
-      <AppIcon name="menu" />
-    </button>
-    <div class="page-context">
-      <span class="breadcrumb">GREEN CROSS PHARMACY <span>/</span> INVENTORY</span>
-      <h1>{{ route.meta.title ?? 'StockPilot' }}</h1>
+    <div class="topbar__left">
+      <button
+        class="menu-button"
+        type="button"
+        aria-label="Toggle navigation menu"
+        aria-controls="main-sidebar"
+        :aria-expanded="Boolean(menuOpen)"
+        @click="emit('toggleMenu')"
+      >
+        <AppIcon :name="menuOpen ? 'close' : 'menu'" :size="20" />
+      </button>
+      <div class="page-context">
+        <span class="breadcrumb">
+          GreenCross Pharmacy <span aria-hidden="true">/</span> {{ sectionLabel }}
+        </span>
+      </div>
     </div>
-    <div class="topbar-right">
-      <div class="date-chip"><span class="date-dot"></span><span>{{ formattedDate }}</span></div>
-      <div class="topbar-divider"></div>
-      <div class="workspace-user" aria-label="GreenCross Pharmacy workspace">
-        <span class="user-avatar">GC</span>
-        <span class="user-copy"><strong>GreenCross</strong><small>Pharmacy team</small></span>
+
+    <div class="topbar__right">
+      <div class="workspace-tools">
+        <GlobalSearch />
+        <NotificationCenter />
+        <select class="appearance-select" aria-label="Appearance" :value="appearance"
+          @change="setAppearance(($event.target as HTMLSelectElement).value as Appearance)">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </div>
+      <div class="date-chip" :title="formattedDate">
+          <span>{{ formattedDate }}</span>
+      </div>
+      <div class="topbar-divider" aria-hidden="true"></div>
+      <div class="quick-actions">
+        <RouterLink to="/stock/in" class="btn btn--soft btn--sm">
+          <AppIcon name="stock-in" :size="15" />
+          <span>Receive stock</span>
+        </RouterLink>
+        <RouterLink to="/stock/out" class="btn btn--primary btn--sm">
+          <AppIcon name="stock-out" :size="15" />
+          <span>Issue stock</span>
+        </RouterLink>
       </div>
     </div>
   </header>
 </template>
 
 <style scoped>
-.topbar { position: sticky; top: 0; z-index: 15; display: flex; min-height: 84px; align-items: center; justify-content: space-between; padding: 0 38px; border-bottom: 1px solid var(--color-line); background: #ffffffed; backdrop-filter: blur(12px); }
-.page-context { display: grid; gap: 4px; }
-.breadcrumb { color: #87948f; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
-.breadcrumb span { padding: 0 5px; color: #bac4c0; }
-h1 { margin: 0; color: var(--color-ink); font-size: 20px; font-weight: 700; letter-spacing: -.45px; }
-.topbar-right { display: flex; align-items: center; gap: 18px; }
-.date-chip { display: flex; align-items: center; gap: 8px; color: #596a64; font-size: 11px; font-weight: 550; }
-.date-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-emerald); }
-.topbar-divider { width: 1px; height: 31px; background: var(--color-line); }
-.workspace-user { display: flex; align-items: center; gap: 9px; }
-.user-avatar { display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid #d1e7da; border-radius: 50%; color: #176346; background: var(--color-pale); font-size: 10px; font-weight: 800; }
-.user-copy { display: grid; gap: 3px; }
-.user-copy strong { color: #253b33; font-size: 11px; font-weight: 650; }
-.user-copy small { color: #86918d; font-size: 10px; }
-.menu-button { display: none; width: 36px; height: 36px; place-items: center; border: 1px solid var(--color-line); border-radius: 9px; color: #3f574e; background: white; }
-@media (max-width: 1000px) {
-  .topbar { min-height: 72px; gap: 12px; padding: 0 22px; }
-  .menu-button { display: grid; flex: 0 0 36px; }
-  .page-context { margin-right: auto; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 32px;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-topbar);
+  backdrop-filter: blur(12px);
 }
+
+.topbar__left {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-context {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.breadcrumb {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breadcrumb span {
+  padding: 0 4px;
+  color: #9eb0a7;
+}
+
+.topbar__title {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-tools { display: flex; align-items: center; gap: 8px; }
+.appearance-select { min-height: 38px; padding: 0 8px; border: 0; border-radius: var(--radius-md); color: var(--color-ink-secondary); background: var(--color-surface-subtle); font-size: var(--text-ui); }
+.topbar__right {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-ink-secondary);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.date-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-emerald);
+}
+
+.topbar-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--color-line);
+}
+
+.quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-button {
+  display: none;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-secondary);
+  background: var(--color-white);
+}
+
+.menu-button:hover {
+  background: var(--color-surface-subtle);
+}
+
+@media (max-width: 1000px) {
+  .topbar {
+    padding: 0 22px;
+  }
+
+  .menu-button {
+    display: grid;
+  }
+}
+
+@media (max-width: 720px) {
+  .quick-actions, .date-chip,
+  .topbar-divider {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
-  .topbar { padding: 0 15px; }
-  .topbar-right { gap: 11px; }
-  .date-chip { display: none; }
-  .topbar-divider, .user-copy { display: none; }
-  h1 { font-size: 17px; }
-  .breadcrumb { font-size: 8px; }
+  .topbar {
+    padding: 0 14px;
+  }
+
+  .topbar { gap: 6px; }
+  .topbar__left, .topbar__right, .workspace-tools { gap: 6px; }
+  .page-context { display: none; }
 }
 </style>

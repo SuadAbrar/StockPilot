@@ -13,6 +13,20 @@ export type AppIconName =
   | 'menu'
   | 'close'
   | 'chevron'
+  | 'search'
+  | 'plus'
+  | 'refresh'
+  | 'check'
+  | 'arrow-left'
+  | 'arrow-right'
+  | 'alert-triangle'
+  | 'info'
+  | 'trash'
+  | 'edit'
+  | 'bell'
+  | 'sun'
+  | 'clock'
+  | 'minus'
 
 withDefaults(
   defineProps<{
@@ -22,7 +36,11 @@ withDefaults(
   { size: 20 },
 )
 
-const paths: Record<string, string> = {
+const paths: Record<AppIconName, string> = {
+  bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4',
+  sun: 'M12 3v2 M12 19v2 M3 12h2 M19 12h2 M5.6 5.6l1.5 1.5 M16.9 16.9l1.5 1.5 M18.4 5.6l-1.5 1.5 M7.1 16.9l-1.5 1.5 M16 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
+  clock: 'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0Z M12 6v6l4 2',
+  minus: 'M5 12h14',
   dashboard: 'M3 3h8v8H3z M13 3h8v5h-8z M13 10h8v11h-8z M3 13h8v8H3z',
   products: 'M12 3 3.5 7.5 12 12l8.5-4.5L12 3Z M3.5 12 12 16.5l8.5-4.5 M3.5 16.5 12 21l8.5-4.5',
   categories: 'M4 4h7v7H4z M14 4h6v7h-6z M4 14h7v6H4z M14 14h6v6h-6z',
@@ -36,6 +54,16 @@ const paths: Record<string, string> = {
   menu: 'M4 6h16 M4 12h16 M4 18h16',
   close: 'm6 6 12 12 M18 6 6 18',
   chevron: 'm9 18 6-6-6-6',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z M21 21l-4.35-4.35',
+  plus: 'M12 5v14 M5 12h14',
+  refresh: 'M21 12a9 9 0 1 1-2.64-6.36 M21 3v6h-6',
+  check: 'M20 6 9 17l-5-5',
+  'arrow-left': 'M19 12H5 M12 19l-7-7 7-7',
+  'arrow-right': 'M5 12h14 M12 5l7 7-7 7',
+  'alert-triangle': 'M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z M12 9v4 M12 17h.01',
+  info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M12 16v-4 M12 8h.01',
+  trash: 'M3 6h18 M8 6V4h8v2 M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6 M10 11v6 M14 11v6',
+  edit: 'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7 M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z',
 }
 </script>
 
@@ -46,7 +74,7 @@ const paths: Record<string, string> = {
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.7"
+    stroke-width="1.8"
     stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"
