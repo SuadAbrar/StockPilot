@@ -81,11 +81,11 @@ const formattedDate = new Intl.DateTimeFormat('en', {
   top: 0;
   z-index: 15;
   display: flex;
-  min-height: 68px;
+  min-height: 56px;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 0 32px;
+  gap: 12px;
+  padding: 0 var(--space-page);
   border-bottom: 1px solid var(--color-line);
   background: var(--color-topbar);
   backdrop-filter: blur(12px);
@@ -128,13 +128,13 @@ const formattedDate = new Intl.DateTimeFormat('en', {
   white-space: nowrap;
 }
 
-.workspace-tools { display: flex; align-items: center; gap: 8px; }
-.appearance-select { min-height: 38px; padding: 0 8px; border: 0; border-radius: var(--radius-md); color: var(--color-ink-secondary); background: var(--color-surface-subtle); font-size: var(--text-ui); }
+.workspace-tools { display: flex; align-items: center; gap: 6px; }
+.appearance-select { min-height: var(--control-height); padding: 0 8px; border: 0; border-radius: var(--radius-md); color: var(--color-ink-secondary); background: var(--color-surface-subtle); font-size: var(--text-ui); }
 .topbar__right {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
 }
 
 .date-chip {
@@ -168,9 +168,9 @@ const formattedDate = new Intl.DateTimeFormat('en', {
 
 .menu-button {
   display: none;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: var(--control-height);
+  height: var(--control-height);
+  flex: 0 0 var(--control-height);
   place-items: center;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
@@ -182,7 +182,7 @@ const formattedDate = new Intl.DateTimeFormat('en', {
   background: var(--color-surface-subtle);
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   .topbar {
     padding: 0 22px;
   }

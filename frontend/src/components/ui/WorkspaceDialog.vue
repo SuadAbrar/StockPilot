@@ -40,8 +40,8 @@ function onClose() {
   </dialog>
 </template>
 <style scoped>
-.workspace-dialog { width: min(92vw, 560px); max-height: min(85vh, 720px); padding: 20px; margin: auto; overflow: auto; border: 0; border-radius: var(--radius-xl); color: var(--color-ink); background: var(--color-white); box-shadow: var(--shadow-elevated); }
+.workspace-dialog { width: min(92vw, 520px); max-height: min(85vh, 720px); padding: var(--space-panel); margin: auto; overflow: auto; border: 0; border-radius: var(--radius-xl); color: var(--color-ink); background: var(--color-white); box-shadow: var(--shadow-elevated); }
 .workspace-dialog::backdrop { background: rgba(12, 27, 19, .52); }
-.workspace-dialog__heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.workspace-dialog__heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .workspace-dialog__heading h2 { margin: 0; font-size: var(--text-section-title); font-weight: 700; }
 </style>

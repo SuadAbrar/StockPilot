@@ -159,14 +159,14 @@ function submit(): void {
 <style scoped>
 .supplier-form {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
 .form-section-heading {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 20px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--color-line-subtle);
 }
 
@@ -206,8 +206,8 @@ function submit(): void {
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 18px 16px;
-  padding: 20px;
+  gap: 14px 12px;
+  padding: 12px;
 }
 
 .form-field {
@@ -330,7 +330,7 @@ function submit(): void {
 @media (max-width: 640px) {
   .form-grid {
     grid-template-columns: 1fr;
-    padding: 16px;
+    padding: 12px;
   }
 
   .form-field--wide,

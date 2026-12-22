@@ -158,20 +158,20 @@ function formatQuantity(movement: DashboardMovement): string {
 }
 
 .panel-state-wrap {
-  padding: 18px 20px;
+  padding: 14px 16px;
 }
 
 .movement-skeleton {
   display: grid;
-  padding: 12px 20px;
+  padding: 8px 16px;
 }
 
 .skeleton-row {
   display: grid;
-  height: 54px;
+  height: 44px;
   grid-template-columns: 1.6fr 1fr 1fr;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   border-bottom: 1px solid var(--color-line-subtle);
 }
 

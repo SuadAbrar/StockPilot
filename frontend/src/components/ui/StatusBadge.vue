@@ -27,8 +27,8 @@ withDefaults(
 .status-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  gap: 5px;
+  padding: 3px 7px;
   border: 0;
   border-radius: var(--radius-sm);
   font-size: var(--text-caption);

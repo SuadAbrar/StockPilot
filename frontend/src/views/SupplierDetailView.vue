@@ -266,7 +266,7 @@ async function confirmDeleteSupplier(): Promise<void> {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   padding: 22px 24px;
   background: linear-gradient(110deg, var(--color-white), var(--color-surface-subtle));
 }
@@ -275,7 +275,7 @@ async function confirmDeleteSupplier(): Promise<void> {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .supplier-mark {
@@ -302,7 +302,7 @@ async function confirmDeleteSupplier(): Promise<void> {
   align-content: start;
   gap: 6px;
   min-height: 86px;
-  padding: 16px 20px;
+  padding: 12px 16px;
 }
 
 .contact-grid article + article {
@@ -336,13 +336,13 @@ async function confirmDeleteSupplier(): Promise<void> {
 }
 
 .panel-state-wrap {
-  padding: 16px 20px;
+  padding: 12px 16px;
 }
 
 .batch-skeleton {
   display: grid;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 14px 16px;
 }
 
 .detail-skeleton {

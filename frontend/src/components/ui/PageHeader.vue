@@ -25,7 +25,7 @@ defineProps<{
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 14px 20px;
+  gap: 10px 16px;
 }
 
 .page-header__copy {
@@ -33,7 +33,7 @@ defineProps<{
 }
 
 .page-header__kicker {
-  margin: 0 0 6px;
+  margin: 0 0 3px;
   color: var(--color-emerald);
   font-size: var(--text-kicker);
   font-weight: 700;
@@ -51,16 +51,16 @@ defineProps<{
 }
 
 .page-header__subtitle {
-  margin: 6px 0 0;
+  margin: 3px 0 0;
   color: var(--color-muted);
   font-size: var(--text-body);
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .page-header__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 </style>

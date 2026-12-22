@@ -256,7 +256,7 @@ async function submit(): Promise<void> {
 <style scoped>
 .operation-form {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
 .card-heading {
@@ -264,7 +264,7 @@ async function submit(): Promise<void> {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--color-line-subtle);
 }
 
@@ -284,8 +284,8 @@ async function submit(): Promise<void> {
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding: 20px;
+  gap: 12px;
+  padding: 12px;
 }
 
 .form-field {
@@ -328,7 +328,7 @@ async function submit(): Promise<void> {
 
 .available-stock > strong {
   color: var(--status-success-text);
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
 }
 
@@ -365,7 +365,7 @@ async function submit(): Promise<void> {
 
 .allocation-list {
   display: grid;
-  padding: 4px 20px;
+  padding: 4px 16px;
 }
 
 .allocation-list article {
@@ -426,7 +426,7 @@ async function submit(): Promise<void> {
 @media (max-width: 580px) {
   .form-grid {
     grid-template-columns: 1fr;
-    padding: 16px;
+    padding: 12px;
   }
 
   .form-field--wide {

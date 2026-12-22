@@ -70,18 +70,18 @@ const pageNumbers = computed(() => {
 .app-pagination {
   display: flex;
   flex-wrap: wrap;
-  min-height: 54px;
+  min-height: 44px;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  padding: 10px 20px;
+  gap: 8px 12px;
+  padding: 6px var(--space-panel);
   border-top: 1px solid var(--color-line-subtle);
   color: var(--color-muted);
   font-size: var(--text-ui);
 }
 
 .page-size { display: flex; align-items: center; gap: 8px; }
-.page-size select { width: auto; min-height: 34px; }
+.page-size select { width: auto; min-height: 32px; }
 .app-pagination__controls [aria-current='page'] { color: var(--status-success-text); background: var(--status-success-bg); border-color: var(--status-success-border); }
 .app-pagination__controls {
   display: flex;

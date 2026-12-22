@@ -481,14 +481,14 @@ async function saveCategory(): Promise<void> {
 .category-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .category-card {
   display: flex;
-  min-height: 204px;
+  min-height: 160px;
   flex-direction: column;
-  padding: 20px;
+  padding: 12px;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -595,7 +595,7 @@ async function saveCategory(): Promise<void> {
 }
 
 .category-form {
-  gap: 16px;
+  gap: 12px;
 }
 
 .category-field {
@@ -630,10 +630,10 @@ async function saveCategory(): Promise<void> {
 
 .category-skeleton {
   display: grid;
-  min-height: 204px;
+  min-height: 160px;
   align-content: start;
   gap: 12px;
-  padding: 20px;
+  padding: 12px;
 }
 
 @media (max-width: 900px) {

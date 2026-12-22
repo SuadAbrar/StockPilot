@@ -380,21 +380,21 @@ function retryDashboard(): void {
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
 }
 
 .stat-placeholder {
   display: grid;
-  min-height: 112px;
+  min-height: 88px;
   align-content: center;
   gap: 10px;
-  padding: 18px;
+  padding: 14px;
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--color-white);
 }
 
-.attention-list { display: grid; gap: 8px; padding: 12px 20px; }
+.attention-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; padding: 8px 16px; }
 .attention-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid; border-radius: var(--radius-md); text-decoration: none; font-size: var(--text-ui); }
 .attention-item--danger { color: var(--status-danger-text); background: var(--status-danger-bg); border-color: var(--status-danger-border); }
 .attention-item--warning { color: var(--status-warning-text); background: var(--status-warning-bg); border-color: var(--status-warning-border); }
@@ -406,7 +406,7 @@ function retryDashboard(): void {
 .overview-grid {
   display: grid;
   grid-template-columns: 1.1fr 0.9fr;
-  gap: 16px;
+  gap: 12px;
 }
 
 .section-kicker {
@@ -418,7 +418,7 @@ function retryDashboard(): void {
 }
 
 .panel-state-wrap {
-  padding: 16px 20px;
+  padding: 12px 16px;
 }
 
 .quantity-grid {
@@ -464,7 +464,7 @@ function retryDashboard(): void {
 
 .quantity-cell strong {
   color: var(--color-ink);
-  font-size: clamp(20px, 2vw, 24px);
+  font-size: clamp(18px, 1.7vw, 21px);
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -482,12 +482,12 @@ function retryDashboard(): void {
 }
 
 .valuation-list {
-  padding: 4px 20px;
+  padding: 4px 16px;
 }
 
 .valuation-row {
   display: flex;
-  min-height: 54px;
+  min-height: 44px;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -516,7 +516,7 @@ function retryDashboard(): void {
 
 .valuation-row > span {
   color: var(--color-ink);
-  font-size: 15px;
+  font-size: var(--text-body);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -524,15 +524,15 @@ function retryDashboard(): void {
 .metric-skeleton,
 .valuation-skeleton {
   display: grid;
-  min-height: 118px;
+  min-height: 92px;
   grid-template-columns: repeat(3, 1fr);
   align-items: center;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 14px 16px;
 }
 
 .valuation-skeleton {
-  min-height: 162px;
+  min-height: 128px;
   grid-template-columns: 1fr;
 }
 
@@ -540,12 +540,12 @@ function retryDashboard(): void {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
   align-items: start;
-  gap: 16px;
+  gap: 12px;
 }
 
 .alerts-column {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
 .alert-total {
@@ -583,7 +583,7 @@ function retryDashboard(): void {
 .alert-row-link {
   display: flex;
   min-width: 0;
-  min-height: 58px;
+  min-height: 46px;
   align-items: center;
   gap: 11px;
   padding: 8px;
@@ -673,7 +673,7 @@ function retryDashboard(): void {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 11px 20px;
+  padding: 8px 16px;
   border-top: 1px solid var(--color-line-subtle);
   color: var(--color-emerald);
   font-size: var(--text-ui);
@@ -689,7 +689,7 @@ function retryDashboard(): void {
   display: grid;
   min-height: 92px;
   place-items: center;
-  padding: 16px;
+  padding: 12px;
   color: var(--color-muted);
   font-size: var(--text-ui);
   text-align: center;
@@ -698,12 +698,18 @@ function retryDashboard(): void {
 .alert-loading {
   display: grid;
   gap: 12px;
-  padding: 16px 20px;
+  padding: 12px 16px;
 }
 
 @media (max-width: 1180px) {
   .overview-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 1250px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -725,8 +731,8 @@ function retryDashboard(): void {
 @media (max-width: 640px) {
   .quantity-grid {
     grid-template-columns: 1fr;
-    gap: 14px;
-    padding: 16px 20px;
+    gap: 12px;
+    padding: 12px 16px;
   }
 
   .quantity-cell {

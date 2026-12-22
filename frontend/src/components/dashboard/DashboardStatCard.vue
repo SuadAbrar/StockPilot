@@ -30,11 +30,11 @@ withDefaults(
 .stat-card {
   display: grid;
   min-width: 0;
-  min-height: 112px;
-  grid-template-columns: 40px minmax(0, 1fr);
+  min-height: 88px;
+  grid-template-columns: 34px minmax(0, 1fr);
   align-items: center;
-  gap: 8px 12px;
-  padding: 18px;
+  gap: 10px;
+  padding: 12px 14px;
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--color-white);
@@ -42,9 +42,9 @@ withDefaults(
 
 .stat-icon {
   display: grid;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
+  width: 34px;
+  height: 34px;
+  align-self: start;
   place-items: center;
   border-radius: var(--radius-md);
 }
@@ -70,7 +70,9 @@ withDefaults(
 }
 
 .stat-copy {
-  display: contents;
+  display: grid;
+  min-width: 0;
+  gap: 2px;
 }
 
 .stat-label {
@@ -82,17 +84,15 @@ withDefaults(
 }
 
 .stat-copy strong {
-  grid-column: 1 / -1;
   overflow-wrap: anywhere;
   color: var(--color-ink);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.15;
 }
 
 .stat-copy small {
-  grid-column: 1 / -1;
   color: var(--color-muted-soft);
   font-size: var(--text-caption);
   line-height: 1.35;

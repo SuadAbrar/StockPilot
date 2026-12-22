@@ -305,7 +305,7 @@ async function submit(): Promise<void> {
 .operation-form .surface-card { overflow: visible; }
 .operation-form {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 
 .card-heading {
@@ -313,7 +313,7 @@ async function submit(): Promise<void> {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 20px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--color-line-subtle);
 }
 
@@ -339,8 +339,8 @@ async function submit(): Promise<void> {
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding: 20px;
+  gap: 12px;
+  padding: 12px;
 }
 
 .form-grid--three {
@@ -407,7 +407,7 @@ async function submit(): Promise<void> {
   .form-grid,
   .form-grid--three {
     grid-template-columns: 1fr;
-    padding: 16px;
+    padding: 12px;
   }
 
   .form-field--wide {

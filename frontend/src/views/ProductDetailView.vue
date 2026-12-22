@@ -307,13 +307,13 @@ async function confirmDeleteProduct(): Promise<void> {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .medicine-mark {
   display: grid;
   width: 54px;
-  height: 54px;
+  height: 44px;
   flex: 0 0 54px;
   place-items: center;
   border-radius: var(--radius-md);
@@ -339,7 +339,7 @@ async function confirmDeleteProduct(): Promise<void> {
 .summary-item {
   display: grid;
   gap: 5px;
-  padding: 18px 20px;
+  padding: 14px 16px;
 }
 
 .summary-item + .summary-item {
@@ -354,7 +354,7 @@ async function confirmDeleteProduct(): Promise<void> {
 
 .summary-item > strong {
   color: var(--color-ink);
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -398,13 +398,13 @@ async function confirmDeleteProduct(): Promise<void> {
 }
 
 .panel-state-wrap {
-  padding: 16px 20px;
+  padding: 12px 16px;
 }
 
 .batch-skeleton {
   display: grid;
   gap: 12px;
-  padding: 18px 20px;
+  padding: 14px 16px;
 }
 
 .detail-skeleton {
@@ -436,7 +436,7 @@ async function confirmDeleteProduct(): Promise<void> {
   .product-hero {
     align-items: flex-start;
     flex-direction: column;
-    padding: 18px;
+    padding: 14px;
   }
 
   .hero-badges {

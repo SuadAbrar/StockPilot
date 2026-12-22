@@ -121,7 +121,7 @@ onUnmounted(() => {
 
 .confirm-dialog {
   width: min(100%, 440px);
-  padding: 22px;
+  padding: var(--space-panel);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   background: var(--color-white);
@@ -131,7 +131,7 @@ onUnmounted(() => {
 .confirm-dialog__header {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 10px;
 }
 
 .confirm-dialog__icon {
@@ -168,6 +168,6 @@ onUnmounted(() => {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 20px;
+  margin-top: 14px;
 }
 </style>
