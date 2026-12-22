@@ -11,12 +11,14 @@ const props = withDefaults(
     cancelLabel?: string
     busy?: boolean
     danger?: boolean
+    error?: string | null
   }>(),
   {
     confirmLabel: 'Confirm',
     cancelLabel: 'Cancel',
     busy: false,
     danger: false,
+    error: null,
   },
 )
 
@@ -74,6 +76,7 @@ onUnmounted(() => {
             <p id="confirm-dialog-message">{{ message }}</p>
           </div>
         </div>
+        <p v-if="error" class="confirm-dialog__error" role="alert">{{ error }}</p>
         <div class="confirm-dialog__actions">
           <button
             ref="cancelButtonRef"
@@ -100,6 +103,11 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.confirm-dialog__error {
+  color: var(--status-danger-text);
+  font-size: var(--text-ui);
+}
+
 .confirm-backdrop {
   position: fixed;
   inset: 0;

@@ -27,6 +27,7 @@ export type AppIconName =
   | 'sun'
   | 'clock'
   | 'minus'
+  | 'more'
 
 withDefaults(
   defineProps<{
@@ -37,6 +38,7 @@ withDefaults(
 )
 
 const paths: Record<AppIconName, string> = {
+  more: 'M5 12h.01 M12 12h.01 M19 12h.01',
   bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4',
   sun: 'M12 3v2 M12 19v2 M3 12h2 M19 12h2 M5.6 5.6l1.5 1.5 M16.9 16.9l1.5 1.5 M18.4 5.6l-1.5 1.5 M7.1 16.9l-1.5 1.5 M16 12a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
   clock: 'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0Z M12 6v6l4 2',

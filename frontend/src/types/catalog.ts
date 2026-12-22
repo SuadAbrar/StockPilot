@@ -3,6 +3,13 @@ export interface Category {
   name: string
   description: string | null
   products_count?: number
+  created_at?: string | null
+  updated_at?: string | null
+}
+
+export interface CategoryPayload {
+  name: string
+  description: string | null
 }
 
 export interface Product {

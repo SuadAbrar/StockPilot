@@ -31,7 +31,7 @@ Route::get('/reports/inventory-valuation', [InventoryReportController::class, 'i
 Route::get('/reports/stock-movements', [InventoryReportController::class, 'stockMovements'])->name('reports.stock-movements');
 Route::get('/reports/expiry', [InventoryReportController::class, 'expiry'])->name('reports.expiry');
 
-Route::apiResource('categories', CategoryController::class)->only(['index', 'show']);
+Route::apiResource('categories', CategoryController::class);
 Route::apiResource('suppliers', SupplierController::class);
 Route::apiResource('products', ProductController::class);
 Route::apiResource('batches', BatchController::class)->only(['index', 'show']);
