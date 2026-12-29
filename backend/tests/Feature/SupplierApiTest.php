@@ -12,6 +12,13 @@ class SupplierApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Administrator');
+    }
+
     public function test_it_lists_paginated_suppliers_with_per_page(): void
     {
         Supplier::factory()->count(7)->create();
@@ -154,17 +161,17 @@ class SupplierApiTest extends TestCase
             ->assertJsonValidationErrors(['name']);
     }
 
-    public function test_it_deletes_an_unused_supplier(): void
+    public function test_supplier_delete_endpoint_is_disabled_for_unused_suppliers(): void
     {
         $supplier = Supplier::factory()->create();
 
         $this->deleteJson("/api/suppliers/{$supplier->id}")
-            ->assertNoContent();
+            ->assertMethodNotAllowed();
 
-        $this->assertDatabaseMissing('suppliers', ['id' => $supplier->id]);
+        $this->assertDatabaseHas('suppliers', ['id' => $supplier->id]);
     }
 
-    public function test_it_returns_409_when_deleting_a_supplier_referenced_by_batches(): void
+    public function test_disabled_supplier_delete_preserves_suppliers_referenced_by_batches(): void
     {
         $supplier = Supplier::factory()->create();
         $category = Category::factory()->create();
@@ -186,8 +193,7 @@ class SupplierApiTest extends TestCase
         ]);
 
         $this->deleteJson("/api/suppliers/{$supplier->id}")
-            ->assertStatus(409)
-            ->assertJsonPath('message', 'Cannot delete supplier because it is referenced by existing batches.');
+            ->assertMethodNotAllowed();
 
         $this->assertDatabaseHas('suppliers', ['id' => $supplier->id]);
     }

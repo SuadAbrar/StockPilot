@@ -9,7 +9,24 @@ class UpdateProductRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        if ($user === null) {
+            return false;
+        }
+
+        $changesStatus = $this->has('is_active');
+        $changesOtherFields = $this->except(['is_active']) !== [];
+
+        if ($changesStatus && ! $user->hasPermissionTo('products.update-status', 'web')) {
+            return false;
+        }
+
+        if ($changesOtherFields && ! $user->hasPermissionTo('products.update', 'web')) {
+            return false;
+        }
+
+        return $changesStatus || $changesOtherFields;
     }
 
     /**

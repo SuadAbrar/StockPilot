@@ -12,6 +12,13 @@ class LowStockAlertApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Storekeeper');
+    }
+
     public function test_it_includes_only_active_products_at_or_below_reorder_level_using_available_stock(): void
     {
         $category = Category::factory()->create(['name' => 'Antibiotics']);

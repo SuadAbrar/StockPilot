@@ -14,6 +14,13 @@ class InventoryReportApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Pharmacist');
+    }
+
     public function test_stock_level_report_applies_the_exact_non_overlapping_status_rules(): void
     {
         $antibiotics = Category::factory()->create(['name' => 'Antibiotics']);

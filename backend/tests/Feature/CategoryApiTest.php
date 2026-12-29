@@ -11,6 +11,13 @@ class CategoryApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Administrator');
+    }
+
     public function test_it_lists_categories_ordered_by_name_with_products_count(): void
     {
         $antiviral = Category::factory()->create(['name' => 'Antiviral']);
@@ -189,16 +196,17 @@ class CategoryApiTest extends TestCase
             ->assertJsonValidationErrors('name');
     }
 
-    public function test_it_deletes_a_category_without_products(): void
+    public function test_category_delete_endpoint_is_disabled(): void
     {
         $category = Category::factory()->create();
 
-        $this->deleteJson("/api/categories/{$category->id}")->assertNoContent();
+        $this->deleteJson("/api/categories/{$category->id}")
+            ->assertMethodNotAllowed();
 
-        $this->assertDatabaseMissing('categories', ['id' => $category->id]);
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
     }
 
-    public function test_it_keeps_categories_that_have_products(): void
+    public function test_disabled_category_delete_preserves_categories_with_products(): void
     {
         $category = Category::factory()->create();
         $category->products()->create([
@@ -209,8 +217,7 @@ class CategoryApiTest extends TestCase
         ]);
 
         $this->deleteJson("/api/categories/{$category->id}")
-            ->assertConflict()
-            ->assertJsonPath('message', 'Cannot delete this category because it contains products.');
+            ->assertMethodNotAllowed();
 
         $this->assertDatabaseHas('categories', ['id' => $category->id]);
         $this->assertDatabaseHas('products', ['category_id' => $category->id, 'sku' => 'AMOX-500']);

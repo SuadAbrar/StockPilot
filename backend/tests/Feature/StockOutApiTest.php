@@ -12,6 +12,13 @@ class StockOutApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Storekeeper');
+    }
+
     public function test_it_deducts_stock_from_a_single_batch_and_records_a_positive_movement_quantity(): void
     {
         $product = Product::factory()->create();

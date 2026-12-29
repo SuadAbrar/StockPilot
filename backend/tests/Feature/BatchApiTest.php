@@ -13,6 +13,13 @@ class BatchApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Storekeeper');
+    }
+
     public function test_it_lists_paginated_batches_in_fefo_order_with_expiry_metadata(): void
     {
         $category = Category::factory()->create(['name' => 'Antibiotics']);

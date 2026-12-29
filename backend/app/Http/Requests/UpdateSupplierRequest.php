@@ -8,7 +8,24 @@ class UpdateSupplierRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        if ($user === null) {
+            return false;
+        }
+
+        $changesStatus = $this->has('is_active');
+        $changesOtherFields = $this->except(['is_active']) !== [];
+
+        if ($changesStatus && ! $user->hasPermissionTo('suppliers.update-status', 'web')) {
+            return false;
+        }
+
+        if ($changesOtherFields && ! $user->hasPermissionTo('suppliers.update', 'web')) {
+            return false;
+        }
+
+        return $changesStatus || $changesOtherFields;
     }
 
     /**

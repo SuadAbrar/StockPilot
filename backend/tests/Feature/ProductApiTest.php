@@ -15,6 +15,13 @@ class ProductApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Pharmacist');
+    }
+
     public function test_it_lists_paginated_products_with_calculated_stock_totals(): void
     {
         $category = Category::factory()->create(['name' => 'Antibiotics']);
@@ -296,17 +303,17 @@ class ProductApiTest extends TestCase
             ->assertJsonValidationErrors(['sku']);
     }
 
-    public function test_it_deletes_an_unused_product(): void
+    public function test_product_delete_endpoint_is_disabled(): void
     {
         $product = Product::factory()->create();
 
         $this->deleteJson("/api/products/{$product->id}")
-            ->assertNoContent();
+            ->assertMethodNotAllowed();
 
-        $this->assertDatabaseMissing('products', ['id' => $product->id]);
+        $this->assertDatabaseHas('products', ['id' => $product->id]);
     }
 
-    public function test_it_returns_409_when_deleting_a_product_with_batches_or_stock_movements(): void
+    public function test_disabled_product_delete_preserves_products_with_batches_or_stock_movements(): void
     {
         $product = Product::factory()->create();
         $batch = Batch::factory()->create(['product_id' => $product->id]);
@@ -316,8 +323,7 @@ class ProductApiTest extends TestCase
         ]);
 
         $this->deleteJson("/api/products/{$product->id}")
-            ->assertStatus(409)
-            ->assertJsonPath('message', 'Cannot delete product because it has existing batches or stock movements.');
+            ->assertMethodNotAllowed();
 
         $this->assertDatabaseHas('products', ['id' => $product->id]);
     }

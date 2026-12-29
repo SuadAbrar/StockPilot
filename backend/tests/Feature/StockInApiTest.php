@@ -16,6 +16,13 @@ class StockInApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Storekeeper');
+    }
+
     public function test_it_creates_a_new_batch_and_initial_stock_in_movement(): void
     {
         $category = Category::factory()->create(['name' => 'Antibiotics']);

@@ -12,6 +12,13 @@ class StockMovementApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Pharmacist');
+    }
+
     public function test_it_lists_movements_newest_first_and_filters_by_product_batch_type_and_dates(): void
     {
         $productA = Product::factory()->create();

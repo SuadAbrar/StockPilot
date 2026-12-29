@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\StockMovementType;
 use App\Models\Batch;
 use App\Models\Category;
 use App\Models\Product;
-use App\Enums\StockMovementType;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,6 +14,13 @@ use Tests\TestCase;
 class DashboardApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Administrator');
+    }
 
     public function test_it_summarizes_stock_alerts_active_records_and_acquisition_valuations(): void
     {

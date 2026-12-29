@@ -30,6 +30,8 @@ class DashboardController extends Controller
         $available = $this->stockAggregate(Batch::query()->withStock()->nonExpired());
         $expired = $this->stockAggregate(Batch::query()->withStock()->expired());
 
+        $canViewValuation = $request->user()->hasPermissionTo('reports.valuation.view', 'web');
+
         return new DashboardSummaryResource([
             'expiring_within_days' => $expiringWithinDays,
             'counts' => [
@@ -45,12 +47,12 @@ class DashboardController extends Controller
                 'available_quantity' => $available['quantity'],
                 'expired_quantity' => $expired['quantity'],
             ],
-            'valuation' => [
+            'valuation' => $canViewValuation ? [
                 'currency' => 'ETB',
                 'physical' => $physical['valuation'],
                 'available' => $available['valuation'],
                 'expired' => $expired['valuation'],
-            ],
+            ] : null,
         ]);
     }
 

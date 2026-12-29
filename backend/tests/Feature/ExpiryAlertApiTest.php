@@ -12,6 +12,13 @@ class ExpiryAlertApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->actingAsRole('Storekeeper');
+    }
+
     public function test_expiring_alert_includes_today_and_the_inclusive_cutoff_but_excludes_later_expired_and_depleted_batches(): void
     {
         $product = Product::factory()->create([
