@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  **A modern pharmacy inventory management system designed to simplify stock control, batch tracking, expiry monitoring, and inventory operations.**
+  A modern pharmacy inventory management system designed to simplify stock control, batch tracking, expiry monitoring, and inventory operations.
 </p>
 
 <p align="center">
@@ -526,7 +526,7 @@ These enhancements will be implemented according to the approved project specifi
 ---
 
 <p align="center">
-  **StockPilot — Smarter Pharmacy Inventory Management.**
+  StockPilot — Smarter Pharmacy Inventory Management.
 </p>
 
 <p align="center">
