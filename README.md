@@ -41,7 +41,6 @@ The system provides centralized management of pharmaceutical products, categorie
 
 One of its key features is **First Expiry, First Out (FEFO)** inventory management, which prioritizes batches with the earliest expiration dates when issuing stock. This helps pharmacies reduce expiry-related losses and maintain better control over their inventory.
 
-StockPilot is being developed using a separate Vue.js frontend and Laravel REST API backend, following a modular monolithic architecture.
 
 ## Project Objectives
 
@@ -195,15 +194,12 @@ Provide inventory monitoring and reporting capabilities.
 - Stock movement reports.
 - Expiry reports.
 
-_Features are being implemented incrementally as part of the development roadmap._
-
 ---
 
 ## System Architecture
 
 StockPilot follows a **modular monolithic architecture** with a separate frontend and backend.
 
-The Vue application communicates with the Laravel backend through RESTful APIs, while Laravel manages business rules, validation, inventory calculations, and database operations.
 
 ```text
                  STOCKPILOT SYSTEM
