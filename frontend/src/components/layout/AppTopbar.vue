@@ -2,9 +2,9 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import AppIcon from './AppIcon.vue'
+import AppearanceToggle from './AppearanceToggle.vue'
 import GlobalSearch from './GlobalSearch.vue'
 import NotificationCenter from './NotificationCenter.vue'
-import { useAppearance, type Appearance } from '@/composables/useAppearance'
 import { useAuthStore } from '@/stores/auth'
 
 defineProps<{
@@ -15,7 +15,6 @@ const emit = defineEmits<{ toggleMenu: [] }>()
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-const { appearance, setAppearance } = useAppearance()
 const userMenuOpen = ref(false)
 const loggingOut = ref(false)
 const userMenuRef = ref<HTMLElement | null>(null)
@@ -87,11 +86,7 @@ const sectionLabel = computed(() => {
   return section.toLowerCase().replace(/^./, (letter) => letter.toUpperCase())
 })
 
-const formattedDate = new Intl.DateTimeFormat('en', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-}).format(new Date())
+const pageTitle = computed(() => (typeof route.meta.title === 'string' ? route.meta.title : ''))
 </script>
 
 <template>
@@ -100,7 +95,7 @@ const formattedDate = new Intl.DateTimeFormat('en', {
       <button
         class="menu-button"
         type="button"
-        aria-label="Toggle navigation menu"
+        :aria-label="menuOpen ? 'Close navigation' : 'Open navigation'"
         aria-controls="main-sidebar"
         :aria-expanded="Boolean(menuOpen)"
         @click="emit('toggleMenu')"
@@ -109,7 +104,13 @@ const formattedDate = new Intl.DateTimeFormat('en', {
       </button>
       <div class="page-context">
         <span class="breadcrumb">
-          GreenCross Pharmacy <span aria-hidden="true">/</span> {{ sectionLabel }}
+          <span class="breadcrumb__workspace">GreenCross Pharmacy</span>
+          <span aria-hidden="true">/</span>
+          <span>{{ sectionLabel }}</span>
+          <template v-if="pageTitle && pageTitle.toLowerCase() !== sectionLabel.toLowerCase()">
+            <span aria-hidden="true">/</span>
+            <span class="breadcrumb__current">{{ pageTitle }}</span>
+          </template>
         </span>
       </div>
     </div>
@@ -118,15 +119,7 @@ const formattedDate = new Intl.DateTimeFormat('en', {
       <div class="workspace-tools">
         <GlobalSearch />
         <NotificationCenter />
-        <select class="appearance-select" aria-label="Appearance" :value="appearance"
-          @change="setAppearance(($event.target as HTMLSelectElement).value as Appearance)">
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </div>
-      <div class="date-chip" :title="formattedDate">
-          <span>{{ formattedDate }}</span>
+        <AppearanceToggle />
       </div>
       <div class="topbar-divider" aria-hidden="true"></div>
       <div v-if="canReceiveStock || canIssueStock" class="quick-actions">
@@ -152,7 +145,7 @@ const formattedDate = new Intl.DateTimeFormat('en', {
             <strong>{{ auth.user?.name ?? 'Account' }}</strong>
             <small>{{ primaryRole }}</small>
           </span>
-          <AppIcon name="chevron" :size="14" class="user-menu__chevron" />
+          <AppIcon name="chevron" :size="14" class="user-menu__chevron" :class="{ 'user-menu__chevron--open': userMenuOpen }" />
         </button>
         <div v-if="userMenuOpen" class="user-menu__popover" role="menu" aria-label="Account menu">
           <div class="user-menu__summary">
@@ -204,31 +197,41 @@ const formattedDate = new Intl.DateTimeFormat('en', {
 }
 
 .breadcrumb {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
   overflow: hidden;
   color: var(--color-muted);
   font-size: var(--text-caption);
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.breadcrumb span {
-  padding: 0 4px;
-  color: #9eb0a7;
+.breadcrumb > span {
+  flex: 0 0 auto;
 }
 
-.topbar__title {
+.breadcrumb > span[aria-hidden='true'] {
+  color: var(--color-line-strong);
+}
+
+.breadcrumb__workspace {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.breadcrumb__current {
+  min-width: 0;
   overflow: hidden;
   color: var(--color-ink);
-  font-size: 15px;
   font-weight: 600;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.workspace-tools { display: flex; align-items: center; gap: 6px; }
-.appearance-select { min-height: var(--control-height); padding: 0 8px; border: 0; border-radius: var(--radius-md); color: var(--color-ink-secondary); background: var(--color-surface-subtle); font-size: var(--text-ui); }
 .topbar__right {
   display: flex;
   flex: 0 0 auto;
@@ -236,21 +239,10 @@ const formattedDate = new Intl.DateTimeFormat('en', {
   gap: 10px;
 }
 
-.date-chip {
-  display: inline-flex;
+.workspace-tools {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  color: var(--color-ink-secondary);
-  font-size: var(--text-ui);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.date-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-emerald);
+  gap: 4px;
 }
 
 .topbar-divider {
@@ -294,8 +286,8 @@ const formattedDate = new Intl.DateTimeFormat('en', {
   flex: 0 0 30px;
   place-items: center;
   border-radius: 50%;
-  color: #fff;
-  background: var(--color-forest);
+  color: var(--color-on-action);
+  background: var(--color-brand);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -332,6 +324,12 @@ const formattedDate = new Intl.DateTimeFormat('en', {
 
 .user-menu__chevron {
   color: var(--color-muted);
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+
+.user-menu__chevron--open {
+  transform: rotate(-90deg);
 }
 
 .user-menu__popover {
@@ -433,7 +431,7 @@ const formattedDate = new Intl.DateTimeFormat('en', {
   }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1023.98px) {
   .topbar {
     padding: 0 22px;
   }
@@ -444,20 +442,36 @@ const formattedDate = new Intl.DateTimeFormat('en', {
 }
 
 @media (max-width: 720px) {
-  .quick-actions, .date-chip,
+  .quick-actions,
   .topbar-divider {
     display: none;
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 559.98px) {
   .topbar {
+    gap: 6px;
     padding: 0 14px;
   }
 
-  .topbar { gap: 6px; }
-  .topbar__left, .topbar__right, .workspace-tools { gap: 6px; }
-  .page-context { display: none; }
-  .user-menu__chevron { display: none; }
+  .topbar__left,
+  .topbar__right,
+  .workspace-tools {
+    gap: 6px;
+  }
+
+  .page-context {
+    display: none;
+  }
+
+  .user-menu__chevron {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-menu__chevron {
+    transition: none;
+  }
 }
 </style>
