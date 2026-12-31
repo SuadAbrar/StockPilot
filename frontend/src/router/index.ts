@@ -329,16 +329,18 @@ const routes: RouteRecordRaw[] = [
       permissions: ['reports.expiry.view'],
     },
   },
-  moduleRoute(
-    '/users',
-    'users',
-    'Users',
-    'ADMINISTRATION',
-    'Manage staff accounts, account status, and role assignment.',
-    'PLANNED',
-    ['users.view'],
-    true,
-  ),
+  {
+    path: '/users',
+    name: 'users',
+    component: () => import('@/views/UserListView.vue'),
+    meta: {
+      title: 'Staff accounts',
+      section: 'ADMINISTRATION',
+      description: 'Create and manage Pharmacist and Storekeeper accounts.',
+      stage: 'PHASE 2',
+      permissions: ['users.view'],
+    },
+  },
   moduleRoute(
     '/audit-logs',
     'audit-logs',

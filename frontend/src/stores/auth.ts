@@ -8,6 +8,7 @@ import { useDashboardStore } from '@/stores/dashboard'
 import { useMovementStore } from '@/stores/movements'
 import { useProductStore } from '@/stores/products'
 import { useSupplierStore } from '@/stores/suppliers'
+import { useUserStore } from '@/stores/users'
 import type { AuthenticatedUser, LoginCredentials } from '@/types/auth'
 import {
   hasAllPermissions,
@@ -48,6 +49,7 @@ export const useAuthStore = defineStore('auth', () => {
     useMovementStore().reset()
     useProductStore().reset()
     useSupplierStore().reset()
+    useUserStore().reset()
   }
 
   function clearAuth(): void {
