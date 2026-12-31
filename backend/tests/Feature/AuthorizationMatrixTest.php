@@ -178,6 +178,10 @@ class AuthorizationMatrixTest extends TestCase
                 'quantity' => 1,
                 'notes' => 'Matrix adjustment.',
             ], ['Pharmacist']],
+            ['POST', '/api/expired-stock/dispose', [
+                'batch_id' => '{expired_batch}',
+                'quantity' => 1,
+            ], ['Pharmacist']],
         ];
     }
 
@@ -191,6 +195,10 @@ class AuthorizationMatrixTest extends TestCase
             '{supplier}' => Supplier::query()->firstOrFail()->id,
             '{product}' => Product::query()->firstOrFail()->id,
             '{batch}' => Batch::query()->firstOrFail()->id,
+            '{expired_batch}' => Batch::factory()->create([
+                'expiry_date' => now()->subDay()->toDateString(),
+                'quantity_on_hand' => 10,
+            ])->id,
             '{user}' => User::factory()->create()->id,
         ];
     }
@@ -240,7 +248,7 @@ class AuthorizationMatrixTest extends TestCase
                 }
 
                 if (is_string($item) && is_int($replacements)) {
-                    return str_replace(['{category}', '{supplier}', '{product}', '{batch}', '{user}'], (string) $replacements, $item);
+                    return str_replace(['{category}', '{supplier}', '{product}', '{batch}', '{expired_batch}', '{user}'], (string) $replacements, $item);
                 }
 
                 return $item;
