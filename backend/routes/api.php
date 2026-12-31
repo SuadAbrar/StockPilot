@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\ExpiryAlertController;
 use App\Http\Controllers\Api\InventoryReportController;
 use App\Http\Controllers\Api\LowStockAlertController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StockMovementController;
 use App\Http\Controllers\Api\SupplierController;
@@ -43,6 +44,16 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::match(['put', 'patch'], '/users/{user}', [UserController::class, 'update'])
         ->middleware('permission:users.update|users.update-status|users.assign-roles,web')
         ->name('users.update');
+
+    Route::get('/profile', [ProfileController::class, 'show'])
+        ->middleware('permission:profile.view,web')
+        ->name('profile.show');
+    Route::match(['put', 'patch'], '/profile', [ProfileController::class, 'update'])
+        ->middleware('permission:profile.update,web')
+        ->name('profile.update');
+    Route::match(['put', 'patch'], '/profile/password', [ProfileController::class, 'changePassword'])
+        ->middleware('permission:profile.change-password,web')
+        ->name('profile.password');
 
     Route::get('/alerts/low-stock', [LowStockAlertController::class, 'index'])
         ->middleware('permission:alerts.low-stock.view,web')

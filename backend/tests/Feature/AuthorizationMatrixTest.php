@@ -125,6 +125,13 @@ class AuthorizationMatrixTest extends TestCase
                 'roles' => ['Pharmacist'],
             ], ['Administrator']],
             ['PATCH', '/api/users/{user}', ['name' => 'Updated Matrix Staff'], ['Administrator']],
+            ['GET', '/api/profile', [], $allRoles],
+            ['PATCH', '/api/profile', ['name' => 'Matrix Profile'], $allRoles],
+            ['PATCH', '/api/profile/password', [
+                'current_password' => 'password',
+                'password' => 'MatrixPass123',
+                'password_confirmation' => 'MatrixPass123',
+            ], $allRoles],
             ['GET', '/api/alerts/expiring', [], $allRoles],
             ['GET', '/api/alerts/expired', [], $allRoles],
             ['GET', '/api/dashboard/summary', [], $allRoles],
