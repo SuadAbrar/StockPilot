@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
@@ -16,11 +17,13 @@ class StockInApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $storekeeper;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAsRole('Storekeeper');
+        $this->storekeeper = $this->actingAsRole('Storekeeper');
     }
 
     public function test_it_creates_a_new_batch_and_initial_stock_in_movement(): void
@@ -61,6 +64,8 @@ class StockInApiTest extends TestCase
             ->assertJsonPath('data.batch.product.physical_stock', 100)
             ->assertJsonPath('data.batch.product.available_stock', 100)
             ->assertJsonPath('data.movement.type', StockMovementType::In->value)
+            ->assertJsonPath('data.movement.reason', null)
+            ->assertJsonPath('data.movement.user.id', $this->storekeeper->id)
             ->assertJsonPath('data.movement.quantity', 100)
             ->assertJsonPath('data.movement.quantity_before', 0)
             ->assertJsonPath('data.movement.quantity_after', 100)
@@ -80,6 +85,7 @@ class StockInApiTest extends TestCase
             'quantity_before' => 0,
             'quantity_after' => 100,
             'reference' => 'PO-2026-001',
+            'user_id' => $this->storekeeper->id,
         ]);
     }
 

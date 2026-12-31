@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Batch;
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,11 +13,13 @@ class StockMovementApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $pharmacist;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAsRole('Pharmacist');
+        $this->pharmacist = $this->actingAsRole('Pharmacist');
     }
 
     public function test_it_lists_movements_newest_first_and_filters_by_product_batch_type_and_dates(): void
@@ -85,10 +88,42 @@ class StockMovementApiTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('data.batch.quantity_on_hand', 15)
             ->assertJsonPath('data.movement.type', 'adjustment')
+            ->assertJsonPath('data.movement.reason', 'stock_count_correction')
+            ->assertJsonPath('data.movement.user.id', $this->pharmacist->id)
             ->assertJsonPath('data.movement.quantity', 5)
             ->assertJsonPath('data.movement.quantity_before', 10)
             ->assertJsonPath('data.movement.quantity_after', 15)
             ->assertJsonPath('data.movement.notes', 'Physical count found five additional units.');
+    }
+
+    public function test_it_records_structured_adjustment_reasons_and_rejects_unknown_reasons(): void
+    {
+        $batch = Batch::factory()->create(['quantity_on_hand' => 10]);
+
+        $this->postJson('/api/stock/adjustments', [
+            'batch_id' => $batch->id,
+            'quantity' => -2,
+            'reason' => 'recording_error',
+            'notes' => 'Correcting a miscounted receipt.',
+        ])->assertCreated()
+            ->assertJsonPath('data.movement.reason', 'recording_error')
+            ->assertJsonPath('data.movement.user.id', $this->pharmacist->id);
+
+        $this->postJson('/api/stock/adjustments', [
+            'batch_id' => $batch->id,
+            'quantity' => 1,
+            'reason' => 'sale',
+            'notes' => 'Invalid adjustment reason.',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['reason']);
+
+        $this->getJson('/api/stock-movements')
+            ->assertOk()
+            ->assertJsonPath('data.0.reason', 'recording_error')
+            ->assertJsonPath('data.0.user.id', $this->pharmacist->id)
+            ->assertJsonPath('data.0.user.name', $this->pharmacist->name);
+
+        $this->assertDatabaseHas('batches', ['id' => $batch->id, 'quantity_on_hand' => 8]);
     }
 
     public function test_it_removes_stock_with_a_negative_adjustment_delta(): void
@@ -121,15 +156,33 @@ class StockMovementApiTest extends TestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
-    public function test_it_requires_a_nonzero_adjustment_and_notes(): void
+    public function test_it_requires_a_nonzero_adjustment_and_notes_for_other_reason(): void
     {
-        $batch = Batch::factory()->create();
+        $batch = Batch::factory()->create(['quantity_on_hand' => 10]);
 
         $this->postJson('/api/stock/adjustments', [
             'batch_id' => $batch->id,
             'quantity' => 0,
         ])->assertUnprocessable()
-            ->assertJsonValidationErrors(['quantity', 'notes']);
+            ->assertJsonValidationErrors(['quantity'])
+            ->assertJsonMissingValidationErrors(['notes']);
+
+        $this->postJson('/api/stock/adjustments', [
+            'batch_id' => $batch->id,
+            'quantity' => 1,
+            'reason' => 'other',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['notes']);
+
+        $this->postJson('/api/stock/adjustments', [
+            'batch_id' => $batch->id,
+            'quantity' => 1,
+            'reason' => 'stock_count_correction',
+        ])->assertCreated()
+            ->assertJsonPath('data.movement.notes', null)
+            ->assertJsonPath('data.movement.reason', 'stock_count_correction');
+
+        $this->assertDatabaseHas('batches', ['id' => $batch->id, 'quantity_on_hand' => 11]);
     }
 
     public function test_movement_history_is_read_only(): void
