@@ -1,42 +1,117 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import { useDashboardStore } from '@/stores/dashboard'
 import AppIcon, { type AppIconName } from './AppIcon.vue'
+
+interface NavLink {
+  label: string
+  to: string
+  icon: AppIconName
+  permissions?: string[]
+  permissionMode?: 'all' | 'any'
+  planned?: boolean
+}
 
 defineProps<{ open?: boolean }>()
 const emit = defineEmits<{ navigate: [] }>()
 const route = useRoute()
+const auth = useAuthStore()
 const dashboard = useDashboardStore()
 const reportsOpen = ref(route.path.startsWith('/reports/'))
+
 watch(() => route.path, (path) => {
   if (path.startsWith('/reports/')) reportsOpen.value = true
 })
-onMounted(() => {
-  if (!dashboard.summary && !dashboard.loading) void dashboard.fetchDashboard()
-})
+
+function ensureDashboardSummary(): void {
+  if (
+    route.path !== '/' &&
+    auth.can('dashboard.view') &&
+    !dashboard.summary &&
+    !dashboard.loading
+  ) {
+    void dashboard.fetchDashboard({
+      lowStock: auth.can('alerts.low-stock.view'),
+      expiring: auth.can('alerts.expiry.view'),
+      expired: auth.can('expired-stock.view'),
+    })
+  }
+}
+
+watch(() => auth.user?.id, ensureDashboardSummary, { immediate: true })
+
+function canAccess(item: NavLink): boolean {
+  if (!item.permissions?.length) return true
+
+  return auth.satisfies(item.permissions, item.permissionMode ?? 'all')
+}
+
+function isActive(path: string): boolean {
+  if (path === '/') return route.path === '/'
+
+  return route.path === path || route.path.startsWith(path + '/')
+}
+
+const primaryDefinitions: NavLink[] = [
+  { label: 'Dashboard', to: '/', icon: 'dashboard', permissions: ['dashboard.view'] },
+  { label: 'Products', to: '/products', icon: 'products', permissions: ['products.view'] },
+  { label: 'Categories', to: '/categories', icon: 'categories', permissions: ['categories.view'] },
+  { label: 'Suppliers', to: '/suppliers', icon: 'suppliers', permissions: ['suppliers.view'] },
+  { label: 'Batches & expiry', to: '/batches', icon: 'batches', permissions: ['batches.view'] },
+]
+
+const stockDefinitions: NavLink[] = [
+  { label: 'Stock in', to: '/stock/in', icon: 'stock-in', permissions: ['stock.receive'] },
+  { label: 'Stock out', to: '/stock/out', icon: 'stock-out', permissions: ['stock.issue'] },
+  { label: 'Movements', to: '/movements', icon: 'movements', permissions: ['stock-movements.view'] },
+  { label: 'Receive review', to: '/stock/receive-review', icon: 'clock', permissions: ['stock.receive-review'], planned: true },
+  { label: 'Issue exceptions', to: '/stock/issue-exception', icon: 'alert-triangle', permissions: ['stock.issue-exception'], planned: true },
+  { label: 'Stock adjustments', to: '/stock-adjustments', icon: 'edit', permissions: ['stock-adjustments.view'], planned: true },
+]
+
+const insightDefinitions: NavLink[] = [
+  {
+    label: 'Alerts',
+    to: '/alerts',
+    icon: 'alerts',
+    permissions: ['alerts.low-stock.view', 'alerts.expiry.view', 'expired-stock.view'],
+    permissionMode: 'any',
+  },
+  { label: 'Expired disposal', to: '/expired-stock/dispose', icon: 'trash', permissions: ['expired-stock.dispose'], planned: true },
+]
+
+const reportDefinitions: NavLink[] = [
+  { label: 'Stock levels', to: '/reports/stock-levels', icon: 'reports', permissions: ['reports.stock-levels.view'] },
+  { label: 'Valuation', to: '/reports/inventory-valuation', icon: 'reports', permissions: ['reports.valuation.view'] },
+  { label: 'Movements', to: '/reports/stock-movements', icon: 'reports', permissions: ['reports.movements.view'] },
+  { label: 'Expiry', to: '/reports/expiry', icon: 'reports', permissions: ['reports.expiry.view'] },
+]
+
+const adminDefinitions: NavLink[] = [
+  { label: 'Users', to: '/users', icon: 'users', permissions: ['users.view'], planned: true },
+  { label: 'Audit logs', to: '/audit-logs', icon: 'clock', permissions: ['audit-logs.view'], planned: true },
+  { label: 'Settings', to: '/settings', icon: 'settings', permissions: ['settings.view'], planned: true },
+]
+
+const primaryLinks = computed(() => primaryDefinitions.filter(canAccess))
+const stockLinks = computed(() => stockDefinitions.filter(canAccess))
+const insightLinks = computed(() => insightDefinitions.filter(canAccess))
+const reportLinks = computed(() => reportDefinitions.filter(canAccess))
+const adminLinks = computed(() => adminDefinitions.filter(canAccess))
+
 const totalAlertsCount = computed(() => {
   const counts = dashboard.summary?.counts
-  return counts ? counts.low_stock_products + counts.expiring_batches + counts.expired_batches : 0
+
+  if (!counts) return 0
+
+  const lowStock = auth.can('alerts.low-stock.view') ? counts.low_stock_products : 0
+  const expiring = auth.can('alerts.expiry.view') ? counts.expiring_batches : 0
+  const expired = auth.can('expired-stock.view') ? counts.expired_batches : 0
+
+  return lowStock + expiring + expired
 })
-const primaryLinks = [
-  { label: 'Dashboard', to: '/', icon: 'dashboard' },
-  { label: 'Products', to: '/products', icon: 'products' },
-  { label: 'Categories', to: '/categories', icon: 'categories' },
-  { label: 'Suppliers', to: '/suppliers', icon: 'suppliers' },
-  { label: 'Batches & expiry', to: '/batches', icon: 'batches' },
-] satisfies { label: string; to: string; icon: AppIconName }[]
-const stockLinks = [
-  { label: 'Stock in', to: '/stock/in', icon: 'stock-in' },
-  { label: 'Stock out', to: '/stock/out', icon: 'stock-out' },
-  { label: 'Movements', to: '/movements', icon: 'movements' },
-] satisfies { label: string; to: string; icon: AppIconName }[]
-const reportLinks = [
-  { label: 'Stock levels', to: '/reports/stock-levels' },
-  { label: 'Valuation', to: '/reports/inventory-valuation' },
-  { label: 'Movements', to: '/reports/stock-movements' },
-  { label: 'Expiry', to: '/reports/expiry' },
-]
 </script>
 
 <template>
@@ -51,31 +126,34 @@ const reportLinks = [
       <span class="pharmacy-copy"><strong>GreenCross</strong><small>Pharmacy workspace</small></span>
     </div>
     <nav class="nav-groups">
-      <section class="nav-group" aria-label="Workspace">
+      <section v-if="primaryLinks.length" class="nav-group" aria-label="Workspace">
         <p class="nav-heading">WORKSPACE</p>
         <RouterLink v-for="item in primaryLinks" :key="item.to" :to="item.to" class="nav-link"
-          :class="{ 'nav-link--active': route.path === item.to || (item.to !== '/' && route.path.startsWith(item.to)) }"
-          @click="emit('navigate')">
+          :class="{ 'nav-link--active': isActive(item.to) }" @click="emit('navigate')">
           <AppIcon :name="item.icon" :size="18" /><span>{{ item.label }}</span>
+          <span v-if="item.planned" class="nav-planned">Planned</span>
         </RouterLink>
       </section>
-      <section class="nav-group" aria-label="Stock operations">
+      <section v-if="stockLinks.length" class="nav-group" aria-label="Stock operations">
         <p class="nav-heading">STOCK OPERATIONS</p>
         <RouterLink v-for="item in stockLinks" :key="item.to" :to="item.to" class="nav-link"
-          :class="{ 'nav-link--active': route.path.startsWith(item.to) }" @click="emit('navigate')">
+          :class="{ 'nav-link--active': isActive(item.to) }" @click="emit('navigate')">
           <AppIcon :name="item.icon" :size="18" /><span>{{ item.label }}</span>
+          <span v-if="item.planned" class="nav-planned">Planned</span>
         </RouterLink>
       </section>
-      <section class="nav-group" aria-label="Insights">
+      <section v-if="insightLinks.length" class="nav-group" aria-label="Insights">
         <p class="nav-heading">INSIGHTS</p>
-        <RouterLink to="/alerts" class="nav-link" :class="{ 'nav-link--active': route.path === '/alerts' }" @click="emit('navigate')">
-          <AppIcon name="alerts" :size="18" /><span>Alerts</span>
-          <span v-if="totalAlertsCount > 0" class="nav-badge tabular-nums" :aria-label="String(totalAlertsCount) + ' active alerts'">
+        <RouterLink v-for="item in insightLinks" :key="item.to" :to="item.to" class="nav-link"
+          :class="{ 'nav-link--active': isActive(item.to) }" @click="emit('navigate')">
+          <AppIcon :name="item.icon" :size="18" /><span>{{ item.label }}</span>
+          <span v-if="item.to === '/alerts' && totalAlertsCount > 0" class="nav-badge tabular-nums" :aria-label="String(totalAlertsCount) + ' active alerts'">
             {{ totalAlertsCount > 99 ? '99+' : totalAlertsCount }}
           </span>
+          <span v-else-if="item.planned" class="nav-planned">Planned</span>
         </RouterLink>
       </section>
-      <section class="nav-group" aria-label="Reports">
+      <section v-if="reportLinks.length" class="nav-group" aria-label="Reports">
         <button class="nav-heading report-toggle" type="button" :aria-expanded="reportsOpen" aria-controls="sidebar-reports" @click="reportsOpen = !reportsOpen">
           <span>REPORTS</span><span aria-hidden="true">{{ reportsOpen ? '−' : '+' }}</span>
         </button>
@@ -85,6 +163,14 @@ const reportLinks = [
             <span class="report-indicator" aria-hidden="true"></span><span>{{ item.label }}</span>
           </RouterLink>
         </div>
+      </section>
+      <section v-if="adminLinks.length" class="nav-group" aria-label="Administration">
+        <p class="nav-heading">ADMINISTRATION</p>
+        <RouterLink v-for="item in adminLinks" :key="item.to" :to="item.to" class="nav-link"
+          :class="{ 'nav-link--active': isActive(item.to) }" @click="emit('navigate')">
+          <AppIcon :name="item.icon" :size="18" /><span>{{ item.label }}</span>
+          <span v-if="item.planned" class="nav-planned">Planned</span>
+        </RouterLink>
       </section>
     </nav>
     <div class="sidebar-footer">
@@ -129,6 +215,7 @@ const reportLinks = [
 .report-indicator { width: 6px; height: 6px; border-radius: 50%; background: #8eb5a7; }
 .nav-link--nested.nav-link--active .report-indicator { background: var(--color-sidebar-accent); }
 .nav-badge { display: inline-flex; min-width: 22px; height: 20px; align-items: center; justify-content: center; padding: 0 6px; margin-left: auto; border-radius: var(--radius-sm); color: #142622; background: var(--status-warning-accent); font-size: 11px; font-weight: 700; }
+.nav-planned { padding: 2px 6px; margin-left: auto; border: 1px solid rgba(255,255,255,.16); border-radius: 999px; color: #a9cbc0; font-size: 9px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .sidebar-footer { display: flex; align-items: center; gap: 8px; padding: 10px 6px 2px; margin-top: 10px; border-top: 1px solid rgba(255,255,255,.14); }
 .footer-icon { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: var(--radius-md); color: var(--color-sidebar-accent); background: rgba(255,255,255,.08); }
 .sidebar-footer div:last-child { display: grid; gap: 2px; }

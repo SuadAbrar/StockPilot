@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch } from 'vue'
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 import AppSidebar from '@/components/layout/AppSidebar.vue'
 import AppTopbar from '@/components/layout/AppTopbar.vue'
+import StateBanner from '@/components/ui/StateBanner.vue'
+import { useAuthStore } from '@/stores/auth'
 
+const route = useRoute()
+const authStore = useAuthStore()
 const mobileNavOpen = ref(false)
 
 function handleEscape(event: KeyboardEvent): void {
@@ -11,6 +15,10 @@ function handleEscape(event: KeyboardEvent): void {
     mobileNavOpen.value = false
   }
 }
+
+watch(() => route.fullPath, () => {
+  authStore.clearForbiddenMessage()
+})
 
 watch(mobileNavOpen, (isOpen) => {
   if (isOpen) {
@@ -34,6 +42,15 @@ onUnmounted(() => {
     <div class="main-column">
       <AppTopbar :menu-open="mobileNavOpen" @toggle-menu="mobileNavOpen = !mobileNavOpen" />
       <main class="main-content">
+        <StateBanner
+          v-if="authStore.forbiddenMessage"
+          class="global-forbidden-banner"
+          tone="error"
+          title="Action not permitted"
+          :message="authStore.forbiddenMessage"
+          action-label="Dismiss"
+          @action="authStore.clearForbiddenMessage()"
+        />
         <RouterView />
       </main>
       <footer class="app-footer">
@@ -43,3 +60,9 @@ onUnmounted(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.global-forbidden-banner {
+  margin-bottom: 12px;
+}
+</style>

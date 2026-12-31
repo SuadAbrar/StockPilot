@@ -13,7 +13,10 @@ const route = useRoute()
         <h1>{{ route.meta.title }}</h1>
         <p class="intro-copy">{{ route.meta.description }}</p>
       </div>
-      <span class="stage-pill"><span></span> Integration in progress</span>
+      <span class="stage-pill">
+        <span></span>
+        {{ route.meta.planned ? 'Planned module · not implemented' : 'Integration in progress' }}
+      </span>
     </div>
 
     <div class="welcome-card">
@@ -25,9 +28,16 @@ const route = useRoute()
         <div class="illustration-leaf illustration-leaf--two"></div>
       </div>
       <div class="welcome-content">
-        <span class="welcome-label"><AppIcon name="batches" :size="16" /> PHASE 5 · VUE INTEGRATION</span>
-        <h2>This workspace is ready to connect</h2>
-        <p>
+        <span class="welcome-label">
+          <AppIcon name="batches" :size="16" />
+          {{ route.meta.planned ? 'PLANNED WORKSPACE · NOT IMPLEMENTED' : 'PHASE 5 · VUE INTEGRATION' }}
+        </span>
+        <h2>{{ route.meta.planned ? 'This module is planned, not yet implemented' : 'This workspace is ready to connect' }}</h2>
+        <p v-if="route.meta.planned">
+          This page is reserved for an approved future StockPilot capability. No data is loaded and no
+          actions are available yet.
+        </p>
+        <p v-else>
           The application shell and API foundation are in place. This module will be connected to the
           live StockPilot API in its approved implementation stage.
         </p>
@@ -37,7 +47,11 @@ const route = useRoute()
 
     <div class="foundation-note">
       <div class="note-check"><AppIcon name="check" :size="15" /></div>
-      <div>
+      <div v-if="route.meta.planned">
+        <strong>No actions are available here</strong>
+        <p>Return to an implemented workspace to continue with live inventory data.</p>
+      </div>
+      <div v-else>
         <strong>No sample inventory is shown</strong>
         <p>Once connected, values and status will come directly from the Laravel API.</p>
       </div>

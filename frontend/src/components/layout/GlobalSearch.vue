@@ -7,10 +7,12 @@ import { productService } from '@/services/productService'
 import { batchService } from '@/services/batchService'
 import { supplierService } from '@/services/supplierService'
 import { categoryService } from '@/services/categoryService'
+import { useAuthStore } from '@/stores/auth'
 
 type Result = { label: string; detail?: string; path: string }
 type Group = { label: string; results: Result[] }
 const router = useRouter()
+const auth = useAuthStore()
 const open = ref(false)
 const query = ref('')
 const input = ref<HTMLInputElement | null>(null)
@@ -21,29 +23,47 @@ const active = ref(0)
 let request = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 
-const pages: Result[] = router.getRoutes()
-  .filter((route) => !route.path.includes(':') && route.name && typeof route.meta.title === 'string' && route.path !== '/reports')
-  .map((route) => ({ label: String(route.meta.title), path: route.path, detail: String(route.meta.section ?? '') }))
+const pages = computed<Result[]>(() => router.getRoutes()
+  .filter((route) => {
+    if (!route.name || typeof route.meta.title !== 'string') return false
+    if (route.meta.public || route.name === 'unauthorized' || route.name === 'not-found') return false
+    if (route.path.includes(':') || route.path === '/reports') return false
+
+    const required = route.meta.permissions ?? []
+
+    return required.length === 0 || auth.satisfies(required, route.meta.permissionMode ?? 'all')
+  })
+  .map((route) => ({
+    label: String(route.meta.title),
+    path: route.path,
+    detail: `${String(route.meta.section ?? '')}${route.meta.planned ? ' · Planned' : ''}`,
+  })))
+
 const groups = computed<Group[]>(() => {
   const term = query.value.trim().toLowerCase()
-  const matchingPages = pages.filter((page) => !term || (page.label + ' ' + page.detail).toLowerCase().includes(term))
+  const matchingPages = pages.value.filter((page) => !term || (page.label + ' ' + page.detail).toLowerCase().includes(term))
   return [...(matchingPages.length ? [{ label: 'Pages', results: matchingPages }] : []), ...results.value]
 })
 const flat = computed(() => groups.value.flatMap((group) => group.results))
 
 async function search(term: string, current: number) {
+  const canViewProducts = auth.can('products.view')
+  const canViewBatches = auth.can('batches.view')
+  const canViewSuppliers = auth.can('suppliers.view')
+  const canViewCategories = auth.can('categories.view') && canViewProducts
+
   const [products, batches, suppliers, categories] = await Promise.allSettled([
-    productService.getProducts({ search: term, page: 1, per_page: 8 }),
-    batchService.getBatches({ search: term, page: 1, per_page: 8 }),
-    supplierService.getSuppliers({ search: term, page: 1, per_page: 8 }),
-    categoryService.getCategories(),
+    canViewProducts ? productService.getProducts({ search: term, page: 1, per_page: 8 }) : Promise.resolve(null),
+    canViewBatches ? batchService.getBatches({ search: term, page: 1, per_page: 8 }) : Promise.resolve(null),
+    canViewSuppliers ? supplierService.getSuppliers({ search: term, page: 1, per_page: 8 }) : Promise.resolve(null),
+    canViewCategories ? categoryService.getCategories() : Promise.resolve(null),
   ])
   if (current !== request) return
   const next: Group[] = []
-  if (products.status === 'fulfilled') next.push({ label: 'Products', results: products.value.data.map((p) => ({ label: p.name, detail: p.sku, path: '/products/' + p.id })) })
-  if (batches.status === 'fulfilled') next.push({ label: 'Batches', results: batches.value.data.map((b) => ({ label: b.batch_number, detail: b.product?.name, path: '/batches?search=' + encodeURIComponent(b.batch_number) })) })
-  if (suppliers.status === 'fulfilled') next.push({ label: 'Suppliers', results: suppliers.value.data.map((s) => ({ label: s.name, detail: s.contact_person ?? undefined, path: '/suppliers/' + s.id })) })
-  if (categories.status === 'fulfilled') next.push({ label: 'Categories', results: categories.value.filter((c) => c.name.toLowerCase().includes(term.toLowerCase())).map((c) => ({ label: c.name, path: '/products?category_id=' + c.id })) })
+  if (products.status === 'fulfilled' && products.value) next.push({ label: 'Products', results: products.value.data.map((p) => ({ label: p.name, detail: p.sku, path: '/products/' + p.id })) })
+  if (batches.status === 'fulfilled' && batches.value) next.push({ label: 'Batches', results: batches.value.data.map((b) => ({ label: b.batch_number, detail: b.product?.name, path: '/batches?search=' + encodeURIComponent(b.batch_number) })) })
+  if (suppliers.status === 'fulfilled' && suppliers.value) next.push({ label: 'Suppliers', results: suppliers.value.data.map((s) => ({ label: s.name, detail: s.contact_person ?? undefined, path: '/suppliers/' + s.id })) })
+  if (categories.status === 'fulfilled' && categories.value) next.push({ label: 'Categories', results: categories.value.filter((c) => c.name.toLowerCase().includes(term.toLowerCase())).map((c) => ({ label: c.name, path: '/products?category_id=' + c.id })) })
   message.value = [products, batches, suppliers, categories].some((r) => r.status === 'rejected') ? 'Some results could not be loaded.' : ''
   results.value = next.filter((group) => group.results.length)
   loading.value = false
