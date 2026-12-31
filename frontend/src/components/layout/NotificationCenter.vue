@@ -118,7 +118,7 @@ watch(
 </template>
 <style scoped>
 .notification-button { position: relative; }
-.notification-count { position: absolute; top: -5px; right: -5px; min-width: 18px; padding: 1px 4px; border-radius: var(--radius-sm); color: #142622; background: var(--status-warning-accent); font-size: var(--text-caption); font-weight: 700; }
+.notification-count { position: absolute; top: -5px; right: -5px; min-width: 18px; padding: 1px 4px; border-radius: var(--radius-sm); color: #131c3f; background: var(--status-warning-accent); font-size: var(--text-caption); font-weight: 700; }
 .notification-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: var(--color-muted); font-size: var(--text-ui); }
 .notification-list { display: grid; gap: 4px; padding: 0; margin: 12px 0; list-style: none; }
 .notification-item { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px; border: 0; border-radius: var(--radius-md); color: var(--color-ink); background: var(--color-surface-subtle); text-align: left; }

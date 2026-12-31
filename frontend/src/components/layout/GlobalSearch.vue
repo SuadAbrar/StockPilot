@@ -110,7 +110,7 @@ onUnmounted(() => { window.removeEventListener('keydown', keydown); clearTimeout
   </button>
   <WorkspaceDialog :open="open" title="Search workspace" @close="close" @opened="focusInput">
     <input ref="input" v-model="query" class="ui-input" placeholder="Search products, batches, suppliers or pages"
-      role="combobox" aria-label="Search workspace" aria-autocomplete="list" aria-expanded="true"
+      role="combobox" aria-label="Search workspace" aria-autocomplete="list" aria-haspopup="listbox" :aria-expanded="flat.length > 0"
       aria-controls="global-results" :aria-activedescendant="flat.length ? 'global-result-' + active : undefined" @keydown="onInputKey" />
     <p class="search-hint" role="status">{{ loading ? 'Searching…' : message || (query.trim().length === 1 ? 'Enter at least two characters to search records.' : '') }}</p>
     <div id="global-results" class="global-results" role="listbox">

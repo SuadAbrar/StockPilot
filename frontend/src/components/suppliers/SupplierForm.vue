@@ -264,7 +264,7 @@ function submit(): void {
   height: 22px;
   flex: 0 0 38px;
   border-radius: 999px;
-  background: #c2cdc7;
+  background: var(--color-switch-track);
   transition: background-color 0.15s ease;
 }
 
@@ -275,14 +275,14 @@ function submit(): void {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--color-white);
+  background: var(--color-switch-thumb);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   content: '';
   transition: transform 0.15s ease;
 }
 
 .active-toggle input:checked + .toggle-indicator {
-  background: var(--color-emerald);
+  background: var(--color-action);
 }
 
 .active-toggle input:checked + .toggle-indicator::after {

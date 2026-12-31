@@ -290,7 +290,7 @@ function fieldError(field: string): string | undefined {
 
 .input-prefix:focus-within {
   border-color: var(--color-emerald);
-  box-shadow: 0 0 0 3px rgba(19, 121, 82, 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 18%, transparent);
 }
 
 .input-prefix--invalid {
@@ -344,7 +344,7 @@ function fieldError(field: string): string | undefined {
   height: 22px;
   flex: 0 0 38px;
   border-radius: 999px;
-  background: #c2cdc7;
+  background: var(--color-switch-track);
   transition: background-color 0.15s ease;
 }
 
@@ -355,14 +355,14 @@ function fieldError(field: string): string | undefined {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--color-white);
+  background: var(--color-switch-thumb);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   content: '';
   transition: transform 0.15s ease;
 }
 
 .active-toggle input:checked + .toggle-indicator {
-  background: var(--color-emerald);
+  background: var(--color-action);
 }
 
 .active-toggle input:checked + .toggle-indicator::after {

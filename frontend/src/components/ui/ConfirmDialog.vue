@@ -115,7 +115,7 @@ onUnmounted(() => {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(16, 41, 35, 0.45);
+  background: var(--color-scrim);
   backdrop-filter: blur(2px);
 }
 
