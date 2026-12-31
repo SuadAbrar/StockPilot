@@ -1,4 +1,5 @@
 import type { InventoryBatch } from '@/types/batches'
+import type { MovementReason, MovementUser, OutReason } from '@/types/movements'
 
 export interface StockInPayload {
   product_id: number
@@ -15,6 +16,14 @@ export interface StockInPayload {
 export interface StockOutPayload {
   product_id: number
   quantity: number
+  reason?: OutReason
+  reference: string | null
+  notes: string | null
+}
+
+export interface DisposeExpiredPayload {
+  batch_id: number
+  quantity: number
   reference: string | null
   notes: string | null
 }
@@ -23,6 +32,8 @@ export interface StockMovementResult {
   id: number
   batch_id: number
   type: 'in' | 'out' | 'adjustment'
+  reason: MovementReason | null
+  user?: MovementUser | null
   quantity: number
   quantity_before: number
   quantity_after: number
@@ -33,6 +44,11 @@ export interface StockMovementResult {
 }
 
 export interface StockInResult {
+  batch: InventoryBatch
+  movement: StockMovementResult
+}
+
+export interface DisposeExpiredResult {
   batch: InventoryBatch
   movement: StockMovementResult
 }

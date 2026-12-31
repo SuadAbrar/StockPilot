@@ -25,6 +25,8 @@ export interface DashboardMovement {
   id: number
   batch_id: number
   type: 'in' | 'out' | 'adjustment'
+  reason?: string | null
+  user?: { id: number; name: string } | null
   quantity: number
   quantity_before: number
   quantity_after: number
