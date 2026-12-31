@@ -347,6 +347,108 @@ class RbacAuthorizationTest extends TestCase
         ])->assertUnprocessable();
     }
 
+    public function test_batch_unit_cost_is_visible_to_administrator_and_pharmacist_but_hidden_from_storekeeper(): void
+    {
+        $category = Category::factory()->create();
+        $supplier = Supplier::factory()->create();
+        $product = Product::factory()->create(['category_id' => $category->id]);
+
+        $expiringBatch = Batch::factory()->create([
+            'product_id' => $product->id,
+            'supplier_id' => $supplier->id,
+            'batch_number' => 'COST-EXPIRING-01',
+            'expiry_date' => now()->addDays(10)->toDateString(),
+            'quantity_on_hand' => 15,
+            'unit_cost' => 125.50,
+        ]);
+        $expiredBatch = Batch::factory()->create([
+            'product_id' => $product->id,
+            'supplier_id' => $supplier->id,
+            'batch_number' => 'COST-EXPIRED-01',
+            'expiry_date' => now()->subDays(2)->toDateString(),
+            'quantity_on_hand' => 5,
+            'unit_cost' => 95.00,
+        ]);
+        StockMovement::query()->create([
+            'batch_id' => $expiringBatch->id,
+            'type' => 'in',
+            'quantity' => 15,
+            'quantity_before' => 0,
+            'quantity_after' => 15,
+            'reference' => 'PO-COST-01',
+        ]);
+
+        foreach (['Administrator', 'Pharmacist'] as $role) {
+            $this->actingAsRole($role);
+
+            $this->getJson('/api/batches')
+                ->assertOk()
+                ->assertJsonPath('data.0.unit_cost', '95.00')
+                ->assertJsonPath('data.1.unit_cost', '125.50');
+            $this->getJson("/api/batches/{$expiringBatch->id}")
+                ->assertOk()
+                ->assertJsonPath('data.unit_cost', '125.50');
+            $this->getJson('/api/alerts/expiring')
+                ->assertOk()
+                ->assertJsonPath('data.0.unit_cost', '125.50');
+            $this->getJson('/api/alerts/expired')
+                ->assertOk()
+                ->assertJsonPath('data.0.unit_cost', '95.00');
+            $this->getJson('/api/stock-movements')
+                ->assertOk()
+                ->assertJsonPath('data.0.batch.unit_cost', '125.50');
+            $this->getJson('/api/dashboard/recent-stock-movements')
+                ->assertOk()
+                ->assertJsonPath('data.0.batch.unit_cost', '125.50');
+        }
+
+        $this->actingAsRole('Pharmacist');
+        $this->postJson('/api/stock/adjustments', [
+            'batch_id' => $expiringBatch->id,
+            'quantity' => 1,
+            'notes' => 'Pharmacist sees unit cost.',
+        ])->assertCreated()
+            ->assertJsonPath('data.batch.unit_cost', '125.50');
+
+        $this->actingAsRole('Storekeeper');
+        $this->getJson('/api/batches')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.unit_cost')
+            ->assertJsonMissingPath('data.1.unit_cost');
+        $this->getJson("/api/batches/{$expiringBatch->id}")
+            ->assertOk()
+            ->assertJsonMissingPath('data.unit_cost');
+        $this->getJson('/api/alerts/expiring')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.unit_cost');
+        $this->getJson('/api/alerts/expired')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.unit_cost');
+        $this->getJson('/api/stock-movements')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.batch.unit_cost');
+        $this->getJson('/api/dashboard/recent-stock-movements')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.batch.unit_cost');
+
+        $this->postJson('/api/stock/in', [
+            'product_id' => $product->id,
+            'supplier_id' => $supplier->id,
+            'batch_number' => 'COST-SK-01',
+            'expiry_date' => now()->addMonths(6)->toDateString(),
+            'quantity' => 10,
+            'unit_cost' => 88.25,
+        ])->assertCreated()
+            ->assertJsonMissingPath('data.batch.unit_cost')
+            ->assertJsonMissingPath('data.movement.batch.unit_cost');
+
+        $this->postJson('/api/stock/out', [
+            'product_id' => $product->id,
+            'quantity' => 2,
+        ])->assertCreated()
+            ->assertJsonMissingPath('data.0.batch.unit_cost');
+    }
+
     public function test_product_creation_requires_status_permission_to_supply_is_active(): void
     {
         $this->seed(RolePermissionSeeder::class);

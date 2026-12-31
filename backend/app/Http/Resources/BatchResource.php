@@ -17,6 +17,7 @@ class BatchResource extends JsonResource
     {
         $today = now()->startOfDay();
         $expiryDay = $this->expiry_date->copy()->startOfDay();
+        $canViewUnitCost = $request->user()?->hasPermissionTo('reports.valuation.view', 'web') ?? false;
 
         return [
             'id' => $this->id,
@@ -29,7 +30,7 @@ class BatchResource extends JsonResource
             'is_expired' => $expiryDay->lt($today),
             'days_until_expiry' => (int) $today->diffInDays($expiryDay, false),
             'quantity_on_hand' => (int) $this->quantity_on_hand,
-            'unit_cost' => (string) $this->unit_cost,
+            'unit_cost' => $this->when($canViewUnitCost, (string) $this->unit_cost),
             'currency' => 'ETB',
             'received_at' => $this->received_at?->toDateString(),
             'created_at' => $this->created_at?->toISOString(),

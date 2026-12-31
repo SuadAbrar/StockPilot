@@ -17,6 +17,7 @@ abstract class TestCase extends BaseTestCase
 
         $user = User::factory()->create(['is_active' => true]);
         $user->assignRole($roleName);
+        $this->app['auth']->forgetGuards();
         $this->actingAs($user, 'web');
 
         return $user;

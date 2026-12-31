@@ -68,7 +68,7 @@ class BatchApiTest extends TestCase
             ->assertJsonPath('data.0.id', $expiredBatch->id)
             ->assertJsonPath('data.0.is_expired', true)
             ->assertJsonPath('data.0.days_until_expiry', -2)
-            ->assertJsonPath('data.0.unit_cost', '160.00')
+            ->assertJsonMissingPath('data.0.unit_cost')
             ->assertJsonPath('data.0.currency', 'ETB')
             ->assertJsonPath('data.0.product.physical_stock', 65)
             ->assertJsonPath('data.0.product.available_stock', 55)
@@ -193,10 +193,15 @@ class BatchApiTest extends TestCase
             ->assertJsonPath('data.id', $batch->id)
             ->assertJsonPath('data.batch_number', 'ETH-AMLO-2601-01')
             ->assertJsonPath('data.quantity_on_hand', 60)
-            ->assertJsonPath('data.unit_cost', '145.00')
+            ->assertJsonMissingPath('data.unit_cost')
             ->assertJsonPath('data.currency', 'ETB')
             ->assertJsonPath('data.product.name', 'Amlodipine 5mg')
             ->assertJsonPath('data.supplier.name', 'Zemen Pharma Trading');
+
+        $this->actingAsRole('Pharmacist');
+        $this->getJson("/api/batches/{$batch->id}")
+            ->assertOk()
+            ->assertJsonPath('data.unit_cost', '145.00');
 
         $this->getJson('/api/batches/999999')
             ->assertNotFound();

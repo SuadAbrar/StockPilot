@@ -55,7 +55,7 @@ class StockInApiTest extends TestCase
             ->assertJsonPath('data.batch.batch_number', 'ETH-AMOX-2606-01')
             ->assertJsonPath('data.batch.expiry_date', $expiryDate)
             ->assertJsonPath('data.batch.quantity_on_hand', 100)
-            ->assertJsonPath('data.batch.unit_cost', '175.50')
+            ->assertJsonMissingPath('data.batch.unit_cost')
             ->assertJsonPath('data.batch.currency', 'ETB')
             ->assertJsonPath('data.batch.received_at', $receivedAt)
             ->assertJsonPath('data.batch.product.physical_stock', 100)
