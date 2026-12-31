@@ -48,6 +48,19 @@ export const useProductStore = defineStore('products', () => {
     }
   }
 
+  function reset(): void {
+    products.value = []
+    selectedProduct.value = null
+    pagination.value = null
+    query.search = ''
+    query.per_page = 25
+    query.page = 1
+    loading.value = false
+    detailLoading.value = false
+    error.value = null
+    detailError.value = null
+  }
+
   return {
     products,
     selectedProduct,
@@ -59,5 +72,6 @@ export const useProductStore = defineStore('products', () => {
     detailError,
     fetchProducts,
     fetchProduct,
+    reset,
   }
 })

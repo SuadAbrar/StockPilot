@@ -418,7 +418,7 @@ npm install
 Create the frontend environment file:
 
 ```env
-VITE_API_BASE_URL=http://127.0.0.1:8000/api
+VITE_API_BASE_URL=http://localhost:8000/api
 ```
 
 Start the Vue development server:
@@ -432,6 +432,8 @@ Frontend application:
 ```text
 http://localhost:5173
 ```
+
+Use the same hostname (`localhost`) for both the frontend and API so Sanctum session and CSRF cookies are shared with credentialed requests.
 
 ---
 

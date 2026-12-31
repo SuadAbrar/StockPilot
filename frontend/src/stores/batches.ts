@@ -40,5 +40,16 @@ export const useBatchStore = defineStore('batches', () => {
     }
   }
 
-  return { batches, pagination, query, loading, error, fetchBatches }
+  function reset(): void {
+    batches.value = []
+    pagination.value = null
+    query.search = ''
+    query.status_filter = ''
+    query.per_page = 25
+    query.page = 1
+    loading.value = false
+    error.value = null
+  }
+
+  return { batches, pagination, query, loading, error, fetchBatches, reset }
 })

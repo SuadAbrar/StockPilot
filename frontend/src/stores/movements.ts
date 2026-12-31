@@ -30,5 +30,15 @@ export const useMovementStore = defineStore('movements', () => {
     }
   }
 
-  return { movements, pagination, query, loading, error, fetchMovements }
+  function reset(): void {
+    movements.value = []
+    pagination.value = null
+    query.per_page = 25
+    query.page = 1
+    query.type_filter = ''
+    loading.value = false
+    error.value = null
+  }
+
+  return { movements, pagination, query, loading, error, fetchMovements, reset }
 })

@@ -50,6 +50,22 @@ export const useDashboardStore = defineStore('dashboard', () => {
     }
   }
 
+  function reset(): void {
+    summary.value = null
+    recentMovements.value = []
+    lowStockAlerts.value = []
+    expiringAlerts.value = []
+    expiredAlerts.value = []
+    loading.value = false
+    errors.value = {
+      summary: null,
+      movements: null,
+      lowStock: null,
+      expiring: null,
+      expired: null,
+    }
+  }
+
   return {
     summary,
     recentMovements,
@@ -59,5 +75,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
     loading,
     errors,
     fetchDashboard,
+    reset,
   }
 })

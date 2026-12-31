@@ -42,5 +42,11 @@ export const useCategoryStore = defineStore('categories', () => {
     categories.value = categories.value.filter((category) => category.id !== id)
   }
 
-  return { categories, loading, error, fetchCategories, saveCategory, deleteCategory }
+  function reset(): void {
+    categories.value = []
+    loading.value = false
+    error.value = null
+  }
+
+  return { categories, loading, error, fetchCategories, saveCategory, deleteCategory, reset }
 })

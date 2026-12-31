@@ -48,5 +48,30 @@ export const useSupplierStore = defineStore('suppliers', () => {
     }
   }
 
-  return { suppliers, selectedSupplier, pagination, query, loading, detailLoading, error, detailError, fetchSuppliers, fetchSupplier }
+  function reset(): void {
+    suppliers.value = []
+    selectedSupplier.value = null
+    pagination.value = null
+    query.search = ''
+    query.per_page = 25
+    query.page = 1
+    loading.value = false
+    detailLoading.value = false
+    error.value = null
+    detailError.value = null
+  }
+
+  return {
+    suppliers,
+    selectedSupplier,
+    pagination,
+    query,
+    loading,
+    detailLoading,
+    error,
+    detailError,
+    fetchSuppliers,
+    fetchSupplier,
+    reset,
+  }
 })
