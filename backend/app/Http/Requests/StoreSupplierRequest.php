@@ -8,6 +8,16 @@ class StoreSupplierRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $user = $this->user();
+
+        if ($user === null || ! $user->hasPermissionTo('suppliers.create', 'web')) {
+            return false;
+        }
+
+        if ($this->has('is_active') && ! $user->hasPermissionTo('suppliers.update-status', 'web')) {
+            return false;
+        }
+
         return true;
     }
 

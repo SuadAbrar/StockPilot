@@ -346,4 +346,53 @@ class RbacAuthorizationTest extends TestCase
             'unit_cost' => -1,
         ])->assertUnprocessable();
     }
+
+    public function test_product_creation_requires_status_permission_to_supply_is_active(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $category = Category::factory()->create();
+
+        $createOnly = User::factory()->create();
+        $createOnly->givePermissionTo('products.create');
+        $this->actingAs($createOnly, 'web');
+
+        $this->postJson('/api/products', [
+            'category_id' => $category->id,
+            'sku' => 'CREATE-STATUS-DENIED',
+            'name' => 'Blocked Status Product',
+            'unit' => 'tablet',
+            'selling_price' => 50,
+            'is_active' => false,
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('products', ['sku' => 'CREATE-STATUS-DENIED']);
+
+        $this->postJson('/api/products', [
+            'category_id' => $category->id,
+            'sku' => 'CREATE-DEFAULT-OK',
+            'name' => 'Allowed Product',
+            'unit' => 'tablet',
+            'selling_price' => 50,
+        ])->assertCreated();
+    }
+
+    public function test_supplier_creation_requires_status_permission_to_supply_is_active(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        $createOnly = User::factory()->create();
+        $createOnly->givePermissionTo('suppliers.create');
+        $this->actingAs($createOnly, 'web');
+
+        $this->postJson('/api/suppliers', [
+            'name' => 'Blocked Status Supplier',
+            'is_active' => false,
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('suppliers', ['name' => 'Blocked Status Supplier']);
+
+        $this->postJson('/api/suppliers', [
+            'name' => 'Allowed Supplier',
+        ])->assertCreated();
+    }
 }

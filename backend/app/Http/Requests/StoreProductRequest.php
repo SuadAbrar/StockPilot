@@ -8,6 +8,16 @@ class StoreProductRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $user = $this->user();
+
+        if ($user === null || ! $user->hasPermissionTo('products.create', 'web')) {
+            return false;
+        }
+
+        if ($this->has('is_active') && ! $user->hasPermissionTo('products.update-status', 'web')) {
+            return false;
+        }
+
         return true;
     }
 
