@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppBrand from '@/components/layout/AppBrand.vue'
 import AppIcon from '@/components/layout/AppIcon.vue'
+import AppearanceToggle from '@/components/layout/AppearanceToggle.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
 import { useAuthStore } from '@/stores/auth'
 import { resolveSafeRedirect } from '@/utils/redirect'
@@ -31,8 +33,7 @@ async function handleSubmit(): Promise<void> {
   <div class="login-page">
     <section class="login-brand" aria-label="StockPilot introduction">
       <div class="brand-lockup">
-        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span class="brand-copy"><strong>StockPilot</strong><small>Pharmacy inventory</small></span>
+        <AppBrand />
       </div>
 
       <div class="brand-message">
@@ -63,10 +64,13 @@ async function handleSubmit(): Promise<void> {
     </section>
 
     <main class="login-panel">
+      <div class="login-appearance">
+        <AppearanceToggle />
+      </div>
+
       <div class="login-card">
         <div class="mobile-brand">
-          <span class="brand-mark brand-mark--dark" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span><strong>StockPilot</strong><small>GreenCross Pharmacy</small></span>
+          <AppBrand subtitle="GreenCross Pharmacy" />
         </div>
 
         <p class="login-eyebrow">SECURE ACCESS</p>
@@ -131,17 +135,21 @@ async function handleSubmit(): Promise<void> {
 }
 
 .login-brand {
+  --brand-text: #eef1ff;
+  --brand-muted: #b9c2e6;
+  --brand-soft: #c3cdea;
+  --brand-accent: #a5b4fc;
   position: relative;
   display: flex;
   overflow: hidden;
   flex-direction: column;
   justify-content: space-between;
   padding: clamp(28px, 5vw, 64px);
-  color: #e8f5ee;
+  color: var(--brand-text);
   background:
-    radial-gradient(circle at 85% 12%, rgba(165, 223, 190, 0.2), transparent 34%),
-    radial-gradient(circle at 8% 88%, rgba(19, 121, 82, 0.55), transparent 32%),
-    #123b35;
+    radial-gradient(circle at 85% 12%, rgba(139, 155, 255, 0.28), transparent 36%),
+    radial-gradient(circle at 8% 88%, rgba(91, 75, 224, 0.5), transparent 34%),
+    linear-gradient(158deg, #131c3f 0%, #101833 58%, #0c1229 100%);
 }
 
 .login-brand::after {
@@ -150,73 +158,21 @@ async function handleSubmit(): Promise<void> {
   bottom: -140px;
   width: 420px;
   height: 420px;
-  border: 1px solid rgba(165, 223, 190, 0.16);
+  border: 1px solid rgba(165, 180, 252, 0.16);
   border-radius: 50%;
-  box-shadow: 0 0 0 48px rgba(165, 223, 190, 0.05), 0 0 0 108px rgba(165, 223, 190, 0.035);
+  box-shadow: 0 0 0 48px rgba(165, 180, 252, 0.05), 0 0 0 108px rgba(165, 180, 252, 0.035);
   content: '';
   pointer-events: none;
 }
 
-.brand-lockup,
-.mobile-brand {
+.brand-lockup {
+  --app-brand-mark: 40px;
+  --app-brand-title: 20px;
+  --app-brand-subtitle: 12px;
+  --app-brand-muted: var(--brand-muted);
   display: flex;
   align-items: center;
-  gap: 11px;
-}
-
-.brand-mark {
-  display: flex;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: var(--radius-lg);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.brand-mark span {
-  display: block;
-  width: 5px;
-  border-radius: 4px;
-  background: var(--color-sidebar-accent);
-}
-
-.brand-mark span:nth-child(1) {
-  height: 14px;
-  opacity: 0.72;
-}
-
-.brand-mark span:nth-child(2) {
-  height: 23px;
-}
-
-.brand-mark span:nth-child(3) {
-  height: 17px;
-  opacity: 0.85;
-}
-
-.brand-copy,
-.mobile-brand > span:last-child {
-  display: grid;
-  gap: 2px;
-}
-
-.brand-copy strong,
-.mobile-brand strong {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.brand-copy small,
-.mobile-brand small {
-  color: #a9cbc0;
-  font-size: 12px;
-  font-weight: 600;
+  color: var(--brand-text);
 }
 
 .brand-message {
@@ -234,11 +190,12 @@ async function handleSubmit(): Promise<void> {
 }
 
 .brand-eyebrow {
-  color: #a5dfbe;
+  color: var(--brand-accent);
 }
 
 .brand-message h1 {
   margin: 0 0 16px;
+  color: var(--brand-text);
   font-size: clamp(2.15rem, 4vw, 3.5rem);
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -248,7 +205,7 @@ async function handleSubmit(): Promise<void> {
 .brand-description {
   max-width: 480px;
   margin: 0;
-  color: #c6ded5;
+  color: var(--brand-soft);
   font-size: 1rem;
   line-height: 1.65;
 }
@@ -259,7 +216,7 @@ async function handleSubmit(): Promise<void> {
   padding: 0;
   margin: 0 0 auto;
   list-style: none;
-  color: #d8ebe3;
+  color: var(--brand-text);
   font-size: var(--text-ui);
 }
 
@@ -275,22 +232,31 @@ async function handleSubmit(): Promise<void> {
   height: 24px;
   flex: 0 0 24px;
   place-items: center;
-  border: 1px solid rgba(165, 223, 190, 0.3);
+  border: 1px solid rgba(165, 180, 252, 0.3);
   border-radius: 50%;
-  color: var(--color-sidebar-accent);
-  background: rgba(165, 223, 190, 0.1);
+  color: var(--brand-accent);
+  background: rgba(165, 180, 252, 0.1);
 }
 
 .brand-footer {
   margin: 36px 0 0;
-  color: #8fbcb0;
+  color: var(--brand-muted);
   font-size: var(--text-caption);
 }
 
 .login-panel {
+  position: relative;
   display: grid;
   padding: clamp(24px, 5vw, 64px);
+  background: var(--color-page);
   place-items: center;
+}
+
+.login-appearance {
+  position: absolute;
+  top: clamp(16px, 2.5vw, 28px);
+  right: clamp(16px, 2.5vw, 28px);
+  z-index: 2;
 }
 
 .login-card {
@@ -298,21 +264,17 @@ async function handleSubmit(): Promise<void> {
 }
 
 .mobile-brand {
+  --app-brand-mark: 40px;
+  --app-brand-title: 20px;
+  --app-brand-subtitle: 12px;
+  --app-brand-muted: var(--color-muted);
   display: none;
   margin-bottom: 36px;
-}
-
-.brand-mark--dark {
-  border-color: var(--color-line);
-  background: var(--color-pale);
-}
-
-.brand-mark--dark span {
-  background: var(--color-emerald);
+  color: var(--color-ink);
 }
 
 .login-eyebrow {
-  color: var(--color-emerald);
+  color: var(--color-brand);
 }
 
 .login-card h2 {
@@ -371,8 +333,8 @@ async function handleSubmit(): Promise<void> {
 .login-spinner {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: #fff;
+  border: 2px solid color-mix(in srgb, var(--color-on-action) 35%, transparent);
+  border-top-color: var(--color-on-action);
   border-radius: 50%;
   animation: login-spin 0.7s linear infinite;
 }
@@ -417,6 +379,17 @@ async function handleSubmit(): Promise<void> {
 
   .login-card {
     padding-top: 8vh;
+  }
+
+  .login-appearance {
+    top: 14px;
+    right: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-spinner {
+    animation: none;
   }
 }
 </style>
