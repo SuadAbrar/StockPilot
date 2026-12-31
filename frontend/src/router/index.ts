@@ -341,6 +341,18 @@ const routes: RouteRecordRaw[] = [
       permissions: ['users.view'],
     },
   },
+  {
+    path: '/profile',
+    name: 'profile',
+    component: () => import('@/views/ProfileView.vue'),
+    meta: {
+      title: 'My profile',
+      section: 'ACCOUNT',
+      description: 'Review your account access, update your details, and change your password.',
+      stage: 'PHASE 2',
+      permissions: ['profile.view'],
+    },
+  },
   moduleRoute(
     '/audit-logs',
     'audit-logs',

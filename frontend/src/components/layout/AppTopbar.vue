@@ -157,6 +157,15 @@ const pageTitle = computed(() => (typeof route.meta.title === 'string' ? route.m
             </div>
           </div>
           <div class="user-menu__divider" aria-hidden="true"></div>
+          <RouterLink
+            to="/profile"
+            class="user-menu__item user-menu__item--account"
+            role="menuitem"
+            @click="userMenuOpen = false"
+          >
+            <AppIcon name="user" :size="16" />
+            <span>My profile</span>
+          </RouterLink>
           <button type="button" class="user-menu__item" role="menuitem" :disabled="loggingOut" @click="handleLogout">
             <AppIcon name="logout" :size="16" />
             <span>{{ loggingOut ? 'Signing out…' : 'Sign out' }}</span>
@@ -402,6 +411,16 @@ const pageTitle = computed(() => (typeof route.meta.title === 'string' ? route.m
 
 .user-menu__item:hover:not(:disabled) {
   background: var(--status-danger-bg);
+}
+
+.user-menu__item--account {
+  color: var(--color-ink-secondary);
+  text-decoration: none;
+}
+
+.user-menu__item--account:hover {
+  color: var(--color-ink);
+  background: var(--color-surface-subtle);
 }
 
 .user-menu__item:disabled {
