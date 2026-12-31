@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DashboardController;
@@ -21,7 +22,14 @@ Route::get('/health', function (): JsonResponse {
     ]);
 });
 
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:login')
+    ->name('login');
+
 Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
+    Route::get('/user', [AuthController::class, 'user'])->name('user');
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
     Route::get('/alerts/low-stock', [LowStockAlertController::class, 'index'])
         ->middleware('permission:alerts.low-stock.view,web')
         ->name('alerts.low-stock.index');
