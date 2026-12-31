@@ -69,6 +69,7 @@ class DashboardController extends Controller
             ->with([
                 'batch.product' => fn ($query) => $query->with('category')->withStockTotals(),
                 'batch.supplier',
+                'user',
             ])
             ->orderByDesc('created_at')
             ->orderByDesc('id')

@@ -27,7 +27,7 @@ class StockMovementController extends Controller
         ]);
 
         $movements = StockMovement::query()
-            ->with(['batch.product.category', 'batch.supplier'])
+            ->with(['batch.product.category', 'batch.supplier', 'user'])
             ->when(isset($filters['product_id']), function (Builder $query) use ($filters): void {
                 $query->whereHas('batch', fn (Builder $batchQuery) => $batchQuery->where('product_id', $filters['product_id']));
             })
