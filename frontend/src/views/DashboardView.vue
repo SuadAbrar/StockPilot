@@ -9,9 +9,66 @@ import StateBanner from '@/components/ui/StateBanner.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useDashboardStore } from '@/stores/dashboard'
 import { formatCurrency, formatExpiryCountdown } from '@/utils/formatters'
+import { resolveWorkspacePersona, type WorkspacePersona } from '@/utils/workspace'
+
+interface ReviewQueueItem {
+  key: string
+  label: string
+  description: string
+  count: number
+  to: string
+  action: string
+  tone: 'danger' | 'warning' | 'success'
+}
+
+interface CounterMetric {
+  key: string
+  label: string
+  value: number
+  note: string
+}
+
+interface ShortcutLink {
+  label: string
+  to: string
+  icon: AppIconName
+}
 
 const auth = useAuthStore()
 const dashboard = useDashboardStore()
+const persona = computed<WorkspacePersona>(() => resolveWorkspacePersona(auth.roles))
+const isFocusedPersona = computed(
+  () => persona.value === 'pharmacist' || persona.value === 'storekeeper',
+)
+const pageHeader = computed(() => {
+  if (persona.value === 'pharmacist') {
+    return {
+      kicker: 'PHARMACIST WORKSPACE',
+      title: 'Review queue',
+      subtitle:
+        'Prioritise expiry risk, replenishment gaps, and catalog checks before they affect dispensing.',
+    }
+  }
+
+  if (persona.value === 'storekeeper') {
+    return {
+      kicker: 'STOREKEEPER COUNTER',
+      title: "Today's counter",
+      subtitle:
+        'Receive and issue stock, watch reorder levels, and keep daily movements accurate.',
+    }
+  }
+
+  return {
+    kicker: 'PHARMACY OPERATIONS',
+    title: 'Inventory at a glance',
+    subtitle:
+      'Monitor stock health, expiry risk, and the latest activity across GreenCross Pharmacy.',
+  }
+})
+const canReceiveStock = computed(() => auth.can('stock.receive'))
+const canIssueStock = computed(() => auth.can('stock.issue'))
+const canViewMovements = computed(() => auth.can('stock-movements.view'))
 const canViewValuation = computed(() => auth.can('reports.valuation.view'))
 const canViewStockLevelsReport = computed(() => auth.can('reports.stock-levels.view'))
 const canViewProducts = computed(() => auth.can('products.view'))
@@ -68,6 +125,125 @@ const summaryCards = computed(() => {
   return cards
 })
 
+const reviewQueueItems = computed<ReviewQueueItem[]>(() => {
+  const summary = dashboard.summary
+
+  if (!summary) return []
+
+  const items: ReviewQueueItem[] = []
+
+  if (canViewExpired.value) {
+    items.push({
+      key: 'expired',
+      label: 'Expired batches with stock',
+      description: 'Past expiry and still on hand — review for disposal.',
+      count: summary.counts.expired_batches,
+      to: '/alerts?tab=expired',
+      action: summary.counts.expired_batches > 0 ? 'Review expired' : 'All clear',
+      tone: summary.counts.expired_batches > 0 ? 'danger' : 'success',
+    })
+  }
+
+  if (canViewExpiring.value) {
+    items.push({
+      key: 'expiring',
+      label: 'Batches expiring soon',
+      description: `Within the next ${summary.expiring_within_days} days.`,
+      count: summary.counts.expiring_batches,
+      to: '/alerts?tab=expiring',
+      action: summary.counts.expiring_batches > 0 ? 'Check expiry' : 'All clear',
+      tone: summary.counts.expiring_batches > 0 ? 'warning' : 'success',
+    })
+  }
+
+  if (canViewLowStock.value) {
+    items.push({
+      key: 'low-stock',
+      label: 'Products at or below reorder level',
+      description: 'Replenishment may be needed to keep stock available.',
+      count: summary.counts.low_stock_products,
+      to: '/alerts?tab=low-stock',
+      action: summary.counts.low_stock_products > 0 ? 'Review low stock' : 'All clear',
+      tone: summary.counts.low_stock_products > 0 ? 'warning' : 'success',
+    })
+  }
+
+  return items
+})
+
+const counterMetrics = computed<CounterMetric[]>(() => {
+  const summary = dashboard.summary
+
+  if (!summary) return []
+
+  const metrics: CounterMetric[] = [
+    {
+      key: 'available',
+      label: 'Available to issue',
+      value: summary.stock.available_quantity,
+      note: 'Non-expired units on hand',
+    },
+  ]
+
+  if (canViewLowStock.value) {
+    metrics.push({
+      key: 'low-stock',
+      label: 'Low-stock products',
+      value: summary.counts.low_stock_products,
+      note: 'At or below reorder level',
+    })
+  }
+
+  if (canViewExpiring.value) {
+    metrics.push({
+      key: 'expiring',
+      label: 'Expiring batches',
+      value: summary.counts.expiring_batches,
+      note: `Within ${summary.expiring_within_days} days`,
+    })
+  }
+
+  return metrics
+})
+
+const pharmacistShortcuts = computed<ShortcutLink[]>(() => {
+  const links: ShortcutLink[] = []
+
+  if (canViewProducts.value) {
+    links.push({ label: 'Manage products', to: '/products', icon: 'products' })
+  }
+  if (canViewBatches.value) {
+    links.push({ label: 'Batches & expiry', to: '/batches', icon: 'batches' })
+  }
+  if (canViewMovements.value) {
+    links.push({ label: 'Movement history', to: '/movements', icon: 'movements' })
+  }
+  if (canViewStockLevelsReport.value) {
+    links.push({ label: 'Stock levels report', to: '/reports/stock-levels', icon: 'reports' })
+  }
+
+  return links
+})
+
+const storekeeperShortcuts = computed<ShortcutLink[]>(() => {
+  const links: ShortcutLink[] = []
+
+  if (canViewBatches.value) {
+    links.push({ label: 'Batches & expiry', to: '/batches', icon: 'batches' })
+  }
+  if (canViewMovements.value) {
+    links.push({ label: 'Movement history', to: '/movements', icon: 'movements' })
+  }
+  if (canViewAlerts.value) {
+    links.push({ label: 'Alerts', to: '/alerts', icon: 'alerts' })
+  }
+  if (canViewStockLevelsReport.value) {
+    links.push({ label: 'Stock levels report', to: '/reports/stock-levels', icon: 'reports' })
+  }
+
+  return links
+})
+
 const stockMetrics = computed(() => {
   const stock = dashboard.summary?.stock
 
@@ -110,9 +286,9 @@ function retryDashboard(): void {
 <template>
   <section class="page-stack dashboard-view">
     <PageHeader
-      kicker="PHARMACY OPERATIONS"
-      title="Inventory at a glance"
-      subtitle="Monitor stock health, expiry risk, and the latest activity across GreenCross Pharmacy."
+      :kicker="pageHeader.kicker"
+      :title="pageHeader.title"
+      :subtitle="pageHeader.subtitle"
     >
       <template #actions>
         <button
@@ -126,6 +302,121 @@ function retryDashboard(): void {
         </button>
       </template>
     </PageHeader>
+
+    <section
+      v-if="dashboard.summary && persona === 'pharmacist'"
+      class="surface-card persona-panel"
+      aria-labelledby="review-queue-title"
+    >
+      <div class="table-header">
+        <div>
+          <p class="section-kicker">Pharmacist focus</p>
+          <h2 id="review-queue-title" class="table-header__title">Review queue</h2>
+        </div>
+        <span class="table-tag">{{ reviewQueueItems.length }} checks</span>
+      </div>
+
+      <div class="review-queue">
+        <RouterLink
+          v-for="item in reviewQueueItems"
+          :key="item.key"
+          :to="item.to"
+          class="review-item"
+          :class="`review-item--${item.tone}`"
+        >
+          <span class="review-item__icon" aria-hidden="true">
+            <AppIcon :name="item.tone === 'success' ? 'check' : 'alert-triangle'" :size="16" />
+          </span>
+          <span class="review-item__copy">
+            <strong>{{ item.label }}</strong>
+            <small>{{ item.description }}</small>
+          </span>
+          <span class="review-item__count tabular-nums">{{ item.count.toLocaleString() }}</span>
+          <span class="review-item__action">
+            {{ item.action }}
+            <AppIcon name="arrow-right" :size="14" />
+          </span>
+        </RouterLink>
+      </div>
+
+      <div v-if="pharmacistShortcuts.length" class="persona-shortcuts">
+        <RouterLink
+          v-for="link in pharmacistShortcuts"
+          :key="link.to"
+          :to="link.to"
+          class="persona-shortcut"
+        >
+          <AppIcon :name="link.icon" :size="15" />
+          <span>{{ link.label }}</span>
+        </RouterLink>
+      </div>
+    </section>
+
+    <section
+      v-else-if="dashboard.summary && persona === 'storekeeper'"
+      class="surface-card persona-panel"
+      aria-labelledby="counter-title"
+    >
+      <div class="table-header">
+        <div>
+          <p class="section-kicker">Storekeeper focus</p>
+          <h2 id="counter-title" class="table-header__title">Today's counter</h2>
+        </div>
+        <span class="table-tag">Stock movements</span>
+      </div>
+
+      <div v-if="canReceiveStock || canIssueStock" class="counter-actions">
+        <RouterLink
+          v-if="canReceiveStock"
+          to="/stock/in"
+          class="counter-action counter-action--receive"
+        >
+          <span class="counter-action__icon" aria-hidden="true">
+            <AppIcon name="stock-in" :size="20" />
+          </span>
+          <span class="counter-action__copy">
+            <strong>Receive stock</strong>
+            <small>Record a delivery into a new or existing batch</small>
+          </span>
+          <AppIcon name="arrow-right" :size="16" />
+        </RouterLink>
+
+        <RouterLink
+          v-if="canIssueStock"
+          to="/stock/out"
+          class="counter-action counter-action--issue"
+        >
+          <span class="counter-action__icon" aria-hidden="true">
+            <AppIcon name="stock-out" :size="20" />
+          </span>
+          <span class="counter-action__copy">
+            <strong>Issue stock</strong>
+            <small>Fulfil a request using FEFO batch selection</small>
+          </span>
+          <AppIcon name="arrow-right" :size="16" />
+        </RouterLink>
+      </div>
+
+      <div class="counter-snapshot">
+        <div v-for="metric in counterMetrics" :key="metric.key" class="counter-metric">
+          <span class="counter-metric__label">{{ metric.label }}</span>
+          <strong class="tabular-nums">{{ metric.value.toLocaleString() }}</strong>
+          <small>{{ metric.note }}</small>
+        </div>
+      </div>
+
+      <div v-if="storekeeperShortcuts.length" class="persona-shortcuts">
+        <RouterLink
+          v-for="link in storekeeperShortcuts"
+          :key="link.to"
+          :to="link.to"
+          class="persona-shortcut"
+        >
+          <AppIcon :name="link.icon" :size="15" />
+          <span>{{ link.label }}</span>
+        </RouterLink>
+      </div>
+    </section>
 
     <StateBanner
       v-if="dashboard.errors.summary && !dashboard.summary"
@@ -160,7 +451,10 @@ function retryDashboard(): void {
       />
     </div>
 
-    <section v-if="dashboard.summary && canViewAlerts" class="surface-card attention-panel">
+    <section
+      v-if="dashboard.summary && canViewAlerts && !isFocusedPersona"
+      class="surface-card attention-panel"
+    >
       <div class="table-header">
         <h2 class="table-header__title">Needs attention</h2>
         <RouterLink to="/alerts" class="row-action">View alerts <AppIcon name="arrow-right" :size="14" /></RouterLink>
@@ -455,6 +749,246 @@ function retryDashboard(): void {
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--color-white);
+}
+
+.persona-panel {
+  display: grid;
+  gap: 0;
+}
+
+.review-queue {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 16px 12px;
+}
+
+.review-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'icon copy count'
+    'icon copy action';
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.review-item:hover {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.review-item__icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  grid-area: icon;
+  place-items: center;
+  border-radius: var(--radius-md);
+}
+
+.review-item--danger .review-item__icon {
+  color: var(--status-danger-text);
+  background: var(--status-danger-bg);
+}
+
+.review-item--warning .review-item__icon {
+  color: var(--status-warning-text);
+  background: var(--status-warning-bg);
+}
+
+.review-item--success .review-item__icon {
+  color: var(--status-success-text);
+  background: var(--status-success-bg);
+}
+
+.review-item__copy {
+  display: grid;
+  min-width: 0;
+  grid-area: copy;
+  gap: 2px;
+}
+
+.review-item__copy strong {
+  color: var(--color-ink);
+  font-size: var(--text-ui);
+  font-weight: 600;
+}
+
+.review-item__copy small {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+}
+
+.review-item__count {
+  justify-self: end;
+  grid-area: count;
+  color: var(--color-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.review-item--danger .review-item__count {
+  color: var(--status-danger-text);
+}
+
+.review-item--warning .review-item__count {
+  color: var(--status-warning-text);
+}
+
+.review-item--success .review-item__count {
+  color: var(--status-success-text);
+}
+
+.review-item__action {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 4px;
+  grid-area: action;
+  color: var(--color-brand);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.counter-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 16px 12px;
+}
+
+.counter-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.counter-action:hover {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.counter-action__icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: var(--radius-md);
+  color: var(--status-success-text);
+  background: var(--status-success-bg);
+}
+
+.counter-action--issue .counter-action__icon {
+  color: var(--status-info-text);
+  background: var(--status-info-bg);
+}
+
+.counter-action__copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.counter-action__copy strong {
+  color: var(--color-ink);
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+.counter-action__copy small {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+}
+
+.counter-action > svg:last-child {
+  flex: 0 0 auto;
+  color: var(--color-muted);
+}
+
+.counter-snapshot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 0 16px 12px;
+}
+
+.counter-metric {
+  display: grid;
+  gap: 3px;
+  padding: 4px 14px;
+}
+
+.counter-metric:first-child {
+  padding-left: 0;
+}
+
+.counter-metric + .counter-metric {
+  border-left: 1px solid var(--color-line-subtle);
+}
+
+.counter-metric__label {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.counter-metric strong {
+  color: var(--color-ink);
+  font-size: clamp(1.15rem, 1.5vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.counter-metric small {
+  color: var(--color-muted-soft);
+  font-size: var(--text-caption);
+}
+
+.persona-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 14px;
+}
+
+.persona-shortcut {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-secondary);
+  background: var(--color-white);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.persona-shortcut:hover {
+  border-color: var(--color-line-strong);
+  color: var(--color-ink);
+  background: var(--color-surface-subtle);
 }
 
 .attention-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; padding: 8px 16px; }
@@ -772,6 +1306,33 @@ function retryDashboard(): void {
   }
 }
 
+@media (max-width: 960px) {
+  .review-queue {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .counter-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .counter-snapshot {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .counter-metric {
+    padding: 0;
+  }
+
+  .counter-metric + .counter-metric {
+    padding-top: 10px;
+    border-top: 1px solid var(--color-line-subtle);
+    border-left: 0;
+  }
+}
+
 @media (min-width: 1101px) and (max-width: 1250px) {
   .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -824,6 +1385,11 @@ function retryDashboard(): void {
 @media (prefers-reduced-motion: reduce) {
   .refresh-spin {
     animation: none;
+  }
+
+  .review-item,
+  .counter-action {
+    transition: none;
   }
 }
 </style>
