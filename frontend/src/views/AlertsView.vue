@@ -5,6 +5,7 @@ import { useQueryFilters } from '@/composables/useQueryFilters'
 import SearchSelect from '@/components/ui/SearchSelect.vue'
 import { loadProductOptions, resolveProductOption } from '@/composables/useInventoryOptions'
 import { RouterLink } from 'vue-router'
+import AppIcon from '@/components/layout/AppIcon.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -31,6 +32,7 @@ const categoryStore = useCategoryStore()
 const allowedTabs = computed<AlertTab[]>(() => getAllowedAlertTabs(auth.permissions))
 const canViewCategories = computed(() => auth.can('categories.view'))
 const canViewProducts = computed(() => auth.can('products.view'))
+const canDisposeExpired = computed(() => auth.can('expired-stock.dispose'))
 const lowStockItems = ref<LowStockAlert[]>([])
 const expiringItems = ref<InventoryBatch[]>([])
 const expiredItems = ref<InventoryBatch[]>([])
@@ -59,6 +61,9 @@ const activeTab = computed<AlertTab>({
   },
   set: (value) => { query.tab = value },
 })
+const showExpiredActions = computed(
+  () => activeTab.value === 'expired' && canDisposeExpired.value,
+)
 const tabCounts = reactive<Record<AlertTab, number | null>>({ 'low-stock': null, expiring: null, expired: null })
 let countRequest = 0
 let listRequest = 0
@@ -392,6 +397,7 @@ useQueryFilters(query, () => { void loadAlerts(); void loadTabCounts() }, ['cate
               <th>Time remaining</th>
               <th class="num-col">Remaining</th>
               <th>Status</th>
+              <th v-if="showExpiredActions">Action</th>
             </tr>
           </thead>
           <tbody
@@ -401,7 +407,7 @@ useQueryFilters(query, () => { void loadAlerts(); void loadTabCounts() }, ['cate
             "
           >
             <tr v-for="row in 4" :key="row">
-              <td v-for="col in 7" :key="col">
+              <td v-for="col in showExpiredActions ? 8 : 7" :key="col">
                 <span class="skeleton-line" style="width: 72%"></span>
               </td>
             </tr>
@@ -413,7 +419,7 @@ useQueryFilters(query, () => { void loadAlerts(); void loadTabCounts() }, ['cate
             "
           >
             <tr>
-              <td colspan="7">
+              <td :colspan="showExpiredActions ? 8 : 7">
                 <EmptyState
                   :icon="activeTab === 'expiring' ? 'check' : 'batches'"
                   :title="
@@ -487,6 +493,15 @@ useQueryFilters(query, () => { void loadAlerts(); void loadTabCounts() }, ['cate
                   "
                   :tone="batch.is_expired ? 'danger' : 'warning'"
                 />
+              </td>
+              <td v-if="showExpiredActions">
+                <RouterLink
+                  :to="{ path: '/expired-stock/dispose', query: { batch_id: batch.id } }"
+                  class="btn btn--danger btn--sm"
+                >
+                  <AppIcon name="trash" :size="14" />
+                  <span>Dispose</span>
+                </RouterLink>
               </td>
             </tr>
           </tbody>

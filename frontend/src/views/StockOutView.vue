@@ -5,10 +5,12 @@ import AppIcon from '@/components/layout/AppIcon.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
 import { pluralUnit } from '@/utils/formatters'
+import { outReasonOptions } from '@/utils/movements'
 import { useStockCatalog } from '@/composables/useStockCatalog'
 import { getApiErrorDetails } from '@/services/apiClient'
 import { stockService } from '@/services/stockService'
 import { useAuthStore } from '@/stores/auth'
+import type { OutReason } from '@/types/movements'
 import type { StockMovementResult, StockOutPayload } from '@/types/stockOperations'
 
 const route = useRoute()
@@ -27,6 +29,7 @@ const initialProductId = Number(route.query.product_id)
 const form = reactive({
   product_id: Number.isInteger(initialProductId) && initialProductId > 0 ? initialProductId : undefined,
   quantity: 1,
+  reason: 'sale' as OutReason,
   reference: '',
   notes: '',
 })
@@ -50,6 +53,7 @@ async function submit(): Promise<void> {
   const payload: StockOutPayload = {
     product_id: Number(form.product_id),
     quantity: Number(form.quantity),
+    reason: form.reason,
     reference: form.reference.trim() || null,
     notes: form.notes.trim() || null,
   }
@@ -59,6 +63,7 @@ async function submit(): Promise<void> {
     const batchCount = issuedMovements.value.length
     successMessage.value = `Issued ${issuedQuantity.value.toLocaleString()} ${selectedProduct.value?.unit ?? 'units'} from ${batchCount} FEFO batch${batchCount === 1 ? '' : 'es'}.`
     form.quantity = 1
+    form.reason = 'sale'
     form.reference = ''
     form.notes = ''
     void loadOptions()
@@ -193,6 +198,23 @@ async function submit(): Promise<void> {
           </label>
 
           <label class="form-field">
+            <span>Issue reason <b>*</b></span>
+            <select
+              v-model="form.reason"
+              class="ui-select"
+              required
+              :aria-invalid="Boolean(fieldErrors.reason?.[0])"
+            >
+              <option v-for="option in outReasonOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+            <small v-if="fieldErrors.reason?.[0]" class="field-error">
+              {{ fieldErrors.reason[0] }}
+            </small>
+          </label>
+
+          <label class="form-field form-field--wide">
             <span>Reference</span>
             <input
               v-model.trim="form.reference"
@@ -213,7 +235,7 @@ async function submit(): Promise<void> {
               class="ui-textarea"
               maxlength="2000"
               rows="3"
-              placeholder="Optional reason or issue notes"
+              placeholder="Optional issue notes"
               :aria-invalid="Boolean(fieldErrors.notes?.[0])"
             ></textarea>
             <small v-if="fieldErrors.notes?.[0]" class="field-error">

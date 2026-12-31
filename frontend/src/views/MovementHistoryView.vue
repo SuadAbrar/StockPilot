@@ -19,6 +19,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useMovementStore } from '@/stores/movements'
 import type { StockMovement } from '@/types/movements'
 import { formatDateTime, pluralUnit } from '@/utils/formatters'
+import { movementReasonLabel } from '@/utils/movements'
 
 const auth = useAuthStore()
 const movementStore = useMovementStore()
@@ -65,6 +66,12 @@ function quantityLabel(movement: StockMovement): string {
     return `+${movement.quantity.toLocaleString()}`
   }
   return movement.quantity.toLocaleString()
+}
+
+function quantityVerb(movement: StockMovement): string {
+  if (movement.type === 'in') return 'Received'
+  if (movement.type === 'adjustment') return 'Adjusted'
+  return movement.reason === 'expiry' ? 'Disposed' : 'Issued'
 }
 
 function getTableRows() { return movementStore.movements }
@@ -255,10 +262,15 @@ useQueryFilters(movementStore.query, () => {
                 </div>
               </td>
               <td>
-                <StatusBadge
-                  :label="movementConfig[movement.type].label"
-                  :tone="movementConfig[movement.type].tone"
-                />
+                <div class="cell-stack">
+                  <StatusBadge
+                    :label="movementConfig[movement.type].label"
+                    :tone="movementConfig[movement.type].tone"
+                  />
+                  <span v-if="movementReasonLabel(movement.reason)" class="cell-secondary">
+                    {{ movementReasonLabel(movement.reason) }}
+                  </span>
+                </div>
               </td>
               <td class="num-col">
                 <strong
@@ -267,7 +279,7 @@ useQueryFilters(movementStore.query, () => {
                 >
                   {{ quantityLabel(movement) }}
                 </strong>
-                <span class="cell-secondary">{{ movement.type === 'in' ? 'Received' : movement.type === 'out' ? 'Issued' : 'Adjusted' }}</span>
+                <span class="cell-secondary">{{ quantityVerb(movement) }}</span>
                 <span v-if="movement.batch?.product?.unit" class="quantity-unit">
                   {{ pluralUnit(movement.batch.product.unit) }}
                 </span>
@@ -285,6 +297,9 @@ useQueryFilters(movementStore.query, () => {
                 <div class="cell-stack reference-cell">
                   <strong class="cell-primary">{{ movement.reference || 'No reference' }}</strong>
                   <span class="cell-secondary">{{ movement.notes || 'No notes' }}</span>
+                  <span class="cell-secondary">
+                    {{ movement.user ? `By ${movement.user.name}` : 'User not recorded' }}
+                  </span>
                 </div>
               </td>
             </tr>
