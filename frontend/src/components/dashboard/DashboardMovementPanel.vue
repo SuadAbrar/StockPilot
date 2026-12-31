@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import ResponsiveTable from '@/components/ui/ResponsiveTable.vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/layout/AppIcon.vue'
@@ -6,7 +7,11 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
 import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge.vue'
 import { formatShortDate } from '@/utils/formatters'
+import { useAuthStore } from '@/stores/auth'
 import type { DashboardMovement } from '@/types/dashboard'
+
+const auth = useAuthStore()
+const canViewHistory = computed(() => auth.can('stock-movements.view'))
 
 defineProps<{
   movements: DashboardMovement[]
@@ -38,7 +43,7 @@ function formatQuantity(movement: DashboardMovement): string {
         <p class="panel-kicker">Latest activity</p>
         <h2 class="table-header__title">Recent stock movements</h2>
       </div>
-      <RouterLink to="/movements" class="row-action">
+      <RouterLink v-if="canViewHistory" to="/movements" class="row-action">
         <span>View history</span>
         <AppIcon name="arrow-right" :size="14" />
       </RouterLink>

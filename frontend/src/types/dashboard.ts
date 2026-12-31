@@ -18,7 +18,7 @@ export interface DashboardSummary {
     physical: string
     available: string
     expired: string
-  }
+  } | null
 }
 
 export interface DashboardMovement {

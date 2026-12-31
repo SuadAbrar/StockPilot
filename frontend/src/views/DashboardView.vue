@@ -6,10 +6,45 @@ import DashboardMovementPanel from '@/components/dashboard/DashboardMovementPane
 import DashboardStatCard from '@/components/dashboard/DashboardStatCard.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useDashboardStore } from '@/stores/dashboard'
 import { formatCurrency, formatExpiryCountdown } from '@/utils/formatters'
 
+const auth = useAuthStore()
 const dashboard = useDashboardStore()
+const canViewValuation = computed(() => auth.can('reports.valuation.view'))
+const canViewStockLevelsReport = computed(() => auth.can('reports.stock-levels.view'))
+const canViewProducts = computed(() => auth.can('products.view'))
+const canViewSuppliers = computed(() => auth.can('suppliers.view'))
+const canViewCategories = computed(() => auth.can('categories.view'))
+const canViewBatches = computed(() => auth.can('batches.view'))
+const canViewLowStock = computed(() => auth.can('alerts.low-stock.view'))
+const canViewExpiring = computed(() => auth.can('alerts.expiry.view'))
+const canViewExpired = computed(() => auth.can('expired-stock.view'))
+const canViewAlerts = computed(
+  () => canViewLowStock.value || canViewExpiring.value || canViewExpired.value,
+)
+const canViewExpiryAlerts = computed(() => canViewExpiring.value || canViewExpired.value)
+const canViewCatalogLinks = computed(
+  () => canViewProducts.value || canViewSuppliers.value || canViewCategories.value,
+)
+const visibleLowStockCount = computed(
+  () => (canViewLowStock.value ? (dashboard.summary?.counts.low_stock_products ?? 0) : 0),
+)
+const visibleExpiringCount = computed(
+  () => (canViewExpiring.value ? (dashboard.summary?.counts.expiring_batches ?? 0) : 0),
+)
+const visibleExpiredCount = computed(
+  () => (canViewExpired.value ? (dashboard.summary?.counts.expired_batches ?? 0) : 0),
+)
+const hasVisibleAlerts = computed(
+  () => visibleLowStockCount.value + visibleExpiringCount.value + visibleExpiredCount.value > 0,
+)
+const hasAnyAlerts = computed(() => {
+  const counts = dashboard.summary?.counts
+
+  return Boolean(counts && (counts.low_stock_products || counts.expiring_batches || counts.expired_batches))
+})
 
 const summaryCards = computed(() => {
   const counts = dashboard.summary?.counts
@@ -18,12 +53,19 @@ const summaryCards = computed(() => {
 
   const stock = dashboard.summary!.stock
   const valuation = dashboard.summary!.valuation
-  return [
-    { label: 'Available value', value: formatCurrency(valuation.available), note: 'Acquisition cost', icon: 'reports' as AppIconName, tone: 'forest' as const },
+  const cards = []
+
+  if (valuation) {
+    cards.push({ label: 'Available value', value: formatCurrency(valuation.available), note: 'Acquisition cost', icon: 'reports' as AppIconName, tone: 'forest' as const })
+  }
+
+  cards.push(
     { label: 'Available units', value: stock.available_quantity, note: 'Non-expired stock', icon: 'batches' as AppIconName, tone: 'emerald' as const },
     { label: 'Low-stock products', value: counts.low_stock_products, note: 'At or below reorder level', icon: 'alerts' as AppIconName, tone: counts.low_stock_products ? 'amber' as const : 'emerald' as const },
     { label: 'Expiring batches', value: counts.expiring_batches, note: 'Within ' + (dashboard.summary?.expiring_within_days ?? 30) + ' days', icon: 'batches' as AppIconName, tone: counts.expiring_batches ? 'amber' as const : 'emerald' as const },
-  ]
+  )
+
+  return cards
 })
 
 const stockMetrics = computed(() => {
@@ -50,12 +92,18 @@ const valuationMetrics = computed(() => {
   ]
 })
 
-onMounted(() => {
-  void dashboard.fetchDashboard()
-})
+function loadDashboard(): void {
+  void dashboard.fetchDashboard({
+    lowStock: canViewLowStock.value,
+    expiring: canViewExpiring.value,
+    expired: canViewExpired.value,
+  })
+}
+
+onMounted(loadDashboard)
 
 function retryDashboard(): void {
-  void dashboard.fetchDashboard()
+  loadDashboard()
 }
 </script>
 
@@ -112,28 +160,30 @@ function retryDashboard(): void {
       />
     </div>
 
-    <section v-if="dashboard.summary" class="surface-card attention-panel">
+    <section v-if="dashboard.summary && canViewAlerts" class="surface-card attention-panel">
       <div class="table-header">
         <h2 class="table-header__title">Needs attention</h2>
         <RouterLink to="/alerts" class="row-action">View alerts <AppIcon name="arrow-right" :size="14" /></RouterLink>
       </div>
       <div class="attention-list">
-        <RouterLink v-if="dashboard.summary.counts.expired_batches" to="/alerts?tab=expired" class="attention-item attention-item--danger">
-          <span>Expired batches with stock</span><strong>{{ dashboard.summary.counts.expired_batches }}</strong>
+        <RouterLink v-if="canViewExpired && visibleExpiredCount" to="/alerts?tab=expired" class="attention-item attention-item--danger">
+          <span>Expired batches with stock</span><strong>{{ visibleExpiredCount }}</strong>
         </RouterLink>
-        <RouterLink v-if="dashboard.summary.counts.low_stock_products" to="/alerts?tab=low-stock" class="attention-item attention-item--warning">
-          <span>Products below reorder threshold</span><strong>{{ dashboard.summary.counts.low_stock_products }}</strong>
+        <RouterLink v-if="canViewLowStock && visibleLowStockCount" to="/alerts?tab=low-stock" class="attention-item attention-item--warning">
+          <span>Products below reorder threshold</span><strong>{{ visibleLowStockCount }}</strong>
         </RouterLink>
-        <RouterLink v-if="dashboard.summary.counts.expiring_batches" to="/alerts?tab=expiring" class="attention-item attention-item--warning">
-          <span>Batches expiring soon</span><strong>{{ dashboard.summary.counts.expiring_batches }}</strong>
+        <RouterLink v-if="canViewExpiring && visibleExpiringCount" to="/alerts?tab=expiring" class="attention-item attention-item--warning">
+          <span>Batches expiring soon</span><strong>{{ visibleExpiringCount }}</strong>
         </RouterLink>
-        <p v-if="!dashboard.summary.counts.expired_batches && !dashboard.summary.counts.low_stock_products && !dashboard.summary.counts.expiring_batches" class="attention-empty">No current inventory alerts.</p>
+        <p v-if="!hasVisibleAlerts" class="attention-empty">
+          {{ hasAnyAlerts ? 'No visible alert categories for your permissions.' : 'No current inventory alerts.' }}
+        </p>
       </div>
     </section>
-    <div v-if="dashboard.summary" class="catalog-summary">
-      <RouterLink to="/products">{{ dashboard.summary.counts.active_products }} active products</RouterLink>
-      <RouterLink to="/suppliers">{{ dashboard.summary.counts.active_suppliers }} active suppliers</RouterLink>
-      <RouterLink to="/categories">{{ dashboard.summary.counts.categories }} categories</RouterLink>
+    <div v-if="dashboard.summary && canViewCatalogLinks" class="catalog-summary">
+      <RouterLink v-if="canViewProducts" to="/products">{{ dashboard.summary.counts.active_products }} active products</RouterLink>
+      <RouterLink v-if="canViewSuppliers" to="/suppliers">{{ dashboard.summary.counts.active_suppliers }} active suppliers</RouterLink>
+      <RouterLink v-if="canViewCategories" to="/categories">{{ dashboard.summary.counts.categories }} categories</RouterLink>
     </div>
 
     <div class="overview-grid">
@@ -143,7 +193,7 @@ function retryDashboard(): void {
             <p class="section-kicker">Quantity snapshot</p>
             <h2 class="table-header__title">Stock on hand</h2>
           </div>
-          <RouterLink to="/reports/stock-levels" class="row-action">
+          <RouterLink v-if="canViewStockLevelsReport" to="/reports/stock-levels" class="row-action">
             <span>Stock report</span>
             <AppIcon name="arrow-right" :size="14" />
           </RouterLink>
@@ -180,7 +230,11 @@ function retryDashboard(): void {
             <p class="section-kicker">Acquisition cost · ETB</p>
             <h2 class="table-header__title">Inventory valuation</h2>
           </div>
-          <RouterLink to="/reports/inventory-valuation" class="row-action">
+          <RouterLink
+            v-if="canViewValuation && dashboard.summary?.valuation"
+            to="/reports/inventory-valuation"
+            class="row-action"
+          >
             <span>Full report</span>
             <AppIcon name="arrow-right" :size="14" />
           </RouterLink>
@@ -192,7 +246,7 @@ function retryDashboard(): void {
         <div v-else-if="dashboard.loading && !dashboard.summary" class="valuation-skeleton">
           <span v-for="metric in 3" :key="metric" class="skeleton-line" style="height: 22px"></span>
         </div>
-        <div v-else class="valuation-list">
+        <div v-else-if="dashboard.summary?.valuation" class="valuation-list">
           <div v-for="metric in valuationMetrics" :key="metric.label" class="valuation-row">
             <div>
               <strong>{{ metric.label }}</strong>
@@ -201,6 +255,9 @@ function retryDashboard(): void {
             <span class="tabular-nums">{{ metric.value }}</span>
           </div>
         </div>
+        <p v-else class="valuation-restricted">
+          Inventory valuation is not available for your account.
+        </p>
       </section>
     </div>
 
@@ -226,7 +283,7 @@ function retryDashboard(): void {
               <h2 class="table-header__title">Low stock</h2>
             </div>
             <span
-              v-if="dashboard.summary"
+              v-if="canViewLowStock && dashboard.summary"
               class="alert-total tabular-nums"
               :class="
                 dashboard.summary.counts.low_stock_products > 0
@@ -238,8 +295,11 @@ function retryDashboard(): void {
             </span>
           </div>
 
+          <div v-if="!canViewLowStock" class="alert-empty">
+            Low-stock alerts are not available for your account.
+          </div>
           <div
-            v-if="dashboard.loading && dashboard.lowStockAlerts.length === 0 && !dashboard.errors.lowStock"
+            v-else-if="dashboard.loading && dashboard.lowStockAlerts.length === 0 && !dashboard.errors.lowStock"
             class="alert-loading"
           >
             <span v-for="item in 3" :key="item" class="skeleton-line" style="height: 20px"></span>
@@ -275,7 +335,7 @@ function retryDashboard(): void {
             </li>
           </ul>
 
-          <RouterLink to="/alerts" class="alert-footer-link">
+          <RouterLink v-if="canViewLowStock" to="/alerts?tab=low-stock" class="alert-footer-link">
             <span>All low-stock alerts</span>
             <AppIcon name="arrow-right" :size="14" />
           </RouterLink>
@@ -287,14 +347,17 @@ function retryDashboard(): void {
               <p class="section-kicker">Expiry watch</p>
               <h2 class="table-header__title">Expiry alerts</h2>
             </div>
-            <RouterLink to="/batches" class="row-action">
+            <RouterLink v-if="canViewBatches" to="/batches" class="row-action">
               <span>Batches</span>
               <AppIcon name="arrow-right" :size="14" />
             </RouterLink>
           </div>
 
+          <div v-if="!canViewExpiryAlerts" class="alert-empty">
+            Expiry alerts are not available for your account.
+          </div>
           <div
-            v-if="
+            v-else-if="
               dashboard.loading &&
               dashboard.expiringAlerts.length === 0 &&
               dashboard.expiredAlerts.length === 0 &&
@@ -356,7 +419,7 @@ function retryDashboard(): void {
             </li>
           </ul>
 
-          <RouterLink to="/alerts" class="alert-footer-link">
+          <RouterLink v-if="canViewExpiryAlerts" to="/alerts?tab=expiring" class="alert-footer-link">
             <span>Review expiry alerts</span>
             <AppIcon name="arrow-right" :size="14" />
           </RouterLink>
@@ -685,11 +748,13 @@ function retryDashboard(): void {
   background: var(--color-surface-subtle);
 }
 
-.alert-empty {
+.alert-empty,
+.valuation-restricted {
   display: grid;
   min-height: 92px;
   place-items: center;
   padding: 12px;
+  margin: 0;
   color: var(--color-muted);
   font-size: var(--text-ui);
   text-align: center;

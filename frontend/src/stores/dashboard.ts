@@ -6,6 +6,7 @@ import type { DashboardMovement, DashboardSummary, ExpiryAlert, LowStockAlert } 
 
 type DashboardSection = 'summary' | 'movements' | 'lowStock' | 'expiring' | 'expired'
 type DashboardErrors = Record<DashboardSection, string | null>
+type DashboardAlertAccess = Partial<Record<'lowStock' | 'expiring' | 'expired', boolean>>
 
 export const useDashboardStore = defineStore('dashboard', () => {
   const summary = ref<DashboardSummary | null>(null)
@@ -22,16 +23,38 @@ export const useDashboardStore = defineStore('dashboard', () => {
     expired: null,
   })
 
-  async function fetchDashboard(): Promise<void> {
+  async function fetchDashboard(access: DashboardAlertAccess = {}): Promise<void> {
     loading.value = true
-
-    await Promise.all([
+    const allowLowStock = access.lowStock ?? true
+    const allowExpiring = access.expiring ?? true
+    const allowExpired = access.expired ?? true
+    const requests: Promise<void>[] = [
       loadSection('summary', dashboardService.getSummary, (value) => (summary.value = value)),
       loadSection('movements', dashboardService.getRecentMovements, (value) => (recentMovements.value = value)),
-      loadSection('lowStock', dashboardService.getLowStockAlerts, (value) => (lowStockAlerts.value = value)),
-      loadSection('expiring', dashboardService.getExpiringAlerts, (value) => (expiringAlerts.value = value)),
-      loadSection('expired', dashboardService.getExpiredAlerts, (value) => (expiredAlerts.value = value)),
-    ])
+    ]
+
+    if (allowLowStock) {
+      requests.push(loadSection('lowStock', dashboardService.getLowStockAlerts, (value) => (lowStockAlerts.value = value)))
+    } else {
+      lowStockAlerts.value = []
+      errors.value.lowStock = null
+    }
+
+    if (allowExpiring) {
+      requests.push(loadSection('expiring', dashboardService.getExpiringAlerts, (value) => (expiringAlerts.value = value)))
+    } else {
+      expiringAlerts.value = []
+      errors.value.expiring = null
+    }
+
+    if (allowExpired) {
+      requests.push(loadSection('expired', dashboardService.getExpiredAlerts, (value) => (expiredAlerts.value = value)))
+    } else {
+      expiredAlerts.value = []
+      errors.value.expired = null
+    }
+
+    await Promise.all(requests)
 
     loading.value = false
   }
