@@ -11,3 +11,14 @@ export interface LoginCredentials {
   email: string
   password: string
 }
+
+export interface ProfileUpdatePayload {
+  name: string
+  email: string
+}
+
+export interface ChangePasswordPayload {
+  current_password: string
+  password: string
+  password_confirmation: string
+}
