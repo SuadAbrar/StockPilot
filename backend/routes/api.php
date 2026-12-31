@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\StockController;
 use App\Http\Controllers\Api\StockMovementController;
 use App\Http\Controllers\Api\SupplierController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +30,19 @@ Route::post('/login', [AuthController::class, 'login'])
 Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::get('/user', [AuthController::class, 'user'])->name('user');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/users', [UserController::class, 'index'])
+        ->middleware('permission:users.view,web')
+        ->name('users.index');
+    Route::post('/users', [UserController::class, 'store'])
+        ->middleware('permission:users.create,web')
+        ->name('users.store');
+    Route::get('/users/{user}', [UserController::class, 'show'])
+        ->middleware('permission:users.view,web')
+        ->name('users.show');
+    Route::match(['put', 'patch'], '/users/{user}', [UserController::class, 'update'])
+        ->middleware('permission:users.update|users.update-status|users.assign-roles,web')
+        ->name('users.update');
 
     Route::get('/alerts/low-stock', [LowStockAlertController::class, 'index'])
         ->middleware('permission:alerts.low-stock.view,web')

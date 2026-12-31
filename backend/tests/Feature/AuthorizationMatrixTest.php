@@ -116,6 +116,15 @@ class AuthorizationMatrixTest extends TestCase
 
         return [
             ['GET', '/api/alerts/low-stock', [], $allRoles],
+            ['GET', '/api/users', [], ['Administrator']],
+            ['POST', '/api/users', [
+                'name' => 'Matrix Staff',
+                'email' => 'matrix.staff@example.com',
+                'password' => 'InitialPass1',
+                'password_confirmation' => 'InitialPass1',
+                'roles' => ['Pharmacist'],
+            ], ['Administrator']],
+            ['PATCH', '/api/users/{user}', ['name' => 'Updated Matrix Staff'], ['Administrator']],
             ['GET', '/api/alerts/expiring', [], $allRoles],
             ['GET', '/api/alerts/expired', [], $allRoles],
             ['GET', '/api/dashboard/summary', [], $allRoles],
@@ -175,6 +184,7 @@ class AuthorizationMatrixTest extends TestCase
             '{supplier}' => Supplier::query()->firstOrFail()->id,
             '{product}' => Product::query()->firstOrFail()->id,
             '{batch}' => Batch::query()->firstOrFail()->id,
+            '{user}' => User::factory()->create()->id,
         ];
     }
 
@@ -223,7 +233,7 @@ class AuthorizationMatrixTest extends TestCase
                 }
 
                 if (is_string($item) && is_int($replacements)) {
-                    return str_replace(['{category}', '{supplier}', '{product}', '{batch}'], (string) $replacements, $item);
+                    return str_replace(['{category}', '{supplier}', '{product}', '{batch}', '{user}'], (string) $replacements, $item);
                 }
 
                 return $item;
