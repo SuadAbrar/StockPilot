@@ -39,7 +39,7 @@ export interface ProductPayload {
   unit: string
   selling_price: number
   reorder_level: number
-  is_active: boolean
+  is_active?: boolean
 }
 
 export interface ProductQuery {
@@ -59,7 +59,7 @@ export interface ProductBatch {
   is_expired: boolean
   days_until_expiry: number
   quantity_on_hand: number
-  unit_cost: string
+  unit_cost?: string
   received_at: string
   supplier: {
     id: number

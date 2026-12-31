@@ -7,14 +7,17 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
 import { getApiErrorDetails } from '@/services/apiClient'
 import { productService } from '@/services/productService'
+import { useAuthStore } from '@/stores/auth'
 import { useCategoryStore } from '@/stores/categories'
 import { useProductStore } from '@/stores/products'
 import type { ProductPayload } from '@/types/catalog'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const categoryStore = useCategoryStore()
 const productsStore = useProductStore()
+const canManageStatus = computed(() => auth.can('products.update-status'))
 
 const saving = ref(false)
 const submitError = ref<string | null>(null)
@@ -25,7 +28,7 @@ const productLoading = computed(() => isEditing.value && productsStore.detailLoa
 const productError = computed(() => (isEditing.value ? productsStore.detailError : null))
 
 onMounted(() => {
-  if (categoryStore.categories.length === 0) void categoryStore.fetchCategories()
+  if (auth.can('categories.view') && categoryStore.categories.length === 0) void categoryStore.fetchCategories()
 })
 
 watch(
@@ -129,6 +132,7 @@ async function saveProduct(payload: ProductPayload): Promise<void> {
       :saving="saving"
       :submit-error="submitError"
       :field-errors="fieldErrors"
+      :can-manage-status="canManageStatus"
       @submit="saveProduct"
     />
   </section>

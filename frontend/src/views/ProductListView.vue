@@ -5,7 +5,7 @@ import { useQueryFilters } from '@/composables/useQueryFilters'
 import { useTableTools, collectPages, filterKey } from '@/composables/useTableTools'
 import SortHeader from '@/components/ui/SortHeader.vue'
 import TableTools from '@/components/ui/TableTools.vue'
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import ProductStockStatus from '@/components/catalog/ProductStockStatus.vue'
 import AppIcon from '@/components/layout/AppIcon.vue'
@@ -14,15 +14,19 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useCategoryStore } from '@/stores/categories'
 import { useProductStore } from '@/stores/products'
 import { formatCurrency, pluralUnit } from '@/utils/formatters'
 
+const auth = useAuthStore()
 const productsStore = useProductStore()
 const categoryStore = useCategoryStore()
+const canCreateProduct = computed(() => auth.can('products.create'))
+const canViewCategories = computed(() => auth.can('categories.view'))
 
 onMounted(() => {
-  void categoryStore.fetchCategories()
+  if (canViewCategories.value) void categoryStore.fetchCategories()
   void productsStore.fetchProducts()
 })
 
@@ -80,7 +84,7 @@ useQueryFilters(productsStore.query, () => void productsStore.fetchProducts(), [
       subtitle="Manage medicines, prices, and stock health across the pharmacy."
     >
       <template #actions>
-        <RouterLink to="/products/new" class="btn btn--primary">
+        <RouterLink v-if="canCreateProduct" to="/products/new" class="btn btn--primary">
           <AppIcon name="plus" :size="16" />
           <span>Add product</span>
         </RouterLink>
@@ -102,7 +106,7 @@ useQueryFilters(productsStore.query, () => void productsStore.fetchProducts(), [
           </div>
         </label>
 
-        <label class="filter-field">
+        <label v-if="canViewCategories" class="filter-field">
           <span class="filter-field__label">Category</span>
           <select v-model.number="productsStore.query.category_id" class="ui-select">
             <option :value="undefined">All categories</option>

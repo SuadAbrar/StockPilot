@@ -9,6 +9,7 @@ const props = defineProps<{
   saving: boolean
   submitError: string | null
   fieldErrors: Record<string, string[]>
+  canManageStatus: boolean
 }>()
 
 const emit = defineEmits<{ submit: [payload: SupplierPayload] }>()
@@ -36,14 +37,19 @@ watch(
 )
 
 function submit(): void {
-  emit('submit', {
+  const payload: SupplierPayload = {
     name: form.name.trim(),
     contact_person: form.contact_person.trim() || null,
     phone: form.phone.trim() || null,
     email: form.email.trim() || null,
     address: form.address.trim() || null,
-    is_active: form.is_active,
-  })
+  }
+
+  if (props.canManageStatus) {
+    payload.is_active = form.is_active
+  }
+
+  emit('submit', payload)
 }
 </script>
 
@@ -135,7 +141,7 @@ function submit(): void {
           </small>
         </label>
 
-        <label class="active-toggle">
+        <label v-if="canManageStatus" class="active-toggle">
           <input v-model="form.is_active" type="checkbox" />
           <span class="toggle-indicator" aria-hidden="true"></span>
           <span>

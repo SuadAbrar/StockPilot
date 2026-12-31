@@ -7,12 +7,15 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
 import { getApiErrorDetails } from '@/services/apiClient'
 import { supplierService } from '@/services/supplierService'
+import { useAuthStore } from '@/stores/auth'
 import { useSupplierStore } from '@/stores/suppliers'
 import type { SupplierPayload } from '@/types/suppliers'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const supplierStore = useSupplierStore()
+const canManageStatus = computed(() => auth.can('suppliers.update-status'))
 const saving = ref(false)
 const submitError = ref<string | null>(null)
 const fieldErrors = ref<Record<string, string[]>>({})
@@ -101,6 +104,7 @@ async function saveSupplier(payload: SupplierPayload): Promise<void> {
       :saving="saving"
       :submit-error="submitError"
       :field-errors="fieldErrors"
+      :can-manage-status="canManageStatus"
       @submit="saveSupplier"
     />
   </section>

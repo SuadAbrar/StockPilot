@@ -1,34 +1,34 @@
 <script setup lang="ts">
 import ResponsiveTable from '@/components/ui/ResponsiveTable.vue'
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '@/components/layout/AppIcon.vue'
-import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import { getApiErrorDetails } from '@/services/apiClient'
 import { supplierBatchService } from '@/services/supplierBatchService'
-import { supplierService } from '@/services/supplierService'
+import { useAuthStore } from '@/stores/auth'
 import { useSupplierStore } from '@/stores/suppliers'
 import type { SupplierBatch } from '@/types/suppliers'
 import { formatCurrency, formatDate, formatExpiryCountdown } from '@/utils/formatters'
 
 const route = useRoute()
-const router = useRouter()
+const auth = useAuthStore()
 const supplierStore = useSupplierStore()
 
 const batches = ref<SupplierBatch[]>([])
 const batchesLoading = ref(false)
 const batchesError = ref<string | null>(null)
-const deleting = ref(false)
-const deleteError = ref<string | null>(null)
-const confirmDeleteOpen = ref(false)
 
 const supplierId = computed(() => Number(route.params.id))
 const supplier = computed(() => supplierStore.selectedSupplier)
 const wasSaved = computed(() => route.query.saved === '1')
+const canEditSupplier = computed(() => auth.can('suppliers.update'))
+const canViewBatches = computed(() => auth.can('batches.view'))
+const canViewProducts = computed(() => auth.can('products.view'))
+const canViewValuation = computed(() => auth.can('reports.valuation.view'))
 
 watch(
   () => route.params.id,
@@ -36,12 +36,19 @@ watch(
     const parsed = Number(id)
     if (!Number.isInteger(parsed) || parsed < 1) return
     void supplierStore.fetchSupplier(parsed)
-    void loadBatches(parsed)
+    if (canViewBatches.value) {
+      void loadBatches(parsed)
+    } else {
+      batches.value = []
+      batchesError.value = null
+      batchesLoading.value = false
+    }
   },
   { immediate: true },
 )
 
 async function loadBatches(id: number): Promise<void> {
+  if (!canViewBatches.value) return
   batchesLoading.value = true
   batchesError.value = null
   try {
@@ -50,22 +57,6 @@ async function loadBatches(id: number): Promise<void> {
     batchesError.value = getApiErrorDetails(error).message
   } finally {
     batchesLoading.value = false
-  }
-}
-
-async function confirmDeleteSupplier(): Promise<void> {
-  if (!supplier.value) return
-  deleting.value = true
-  deleteError.value = null
-  try {
-    await supplierService.deleteSupplier(supplier.value.id)
-    confirmDeleteOpen.value = false
-    await router.push('/suppliers')
-  } catch (error: unknown) {
-    deleteError.value = getApiErrorDetails(error).message
-    confirmDeleteOpen.value = false
-  } finally {
-    deleting.value = false
   }
 }
 </script>
@@ -78,30 +69,18 @@ async function confirmDeleteSupplier(): Promise<void> {
         <span>Back to suppliers</span>
       </RouterLink>
       <div v-if="supplier" class="toolbar-actions">
-        <RouterLink :to="`/suppliers/${supplier.id}/edit`" class="btn btn--secondary btn--sm">
+        <RouterLink
+          v-if="canEditSupplier"
+          :to="`/suppliers/${supplier.id}/edit`"
+          class="btn btn--secondary btn--sm"
+        >
           <AppIcon name="edit" :size="15" />
           <span>Edit supplier</span>
         </RouterLink>
-        <button
-          type="button"
-          class="btn btn--danger btn--sm"
-          :disabled="deleting"
-          @click="confirmDeleteOpen = true"
-        >
-          <AppIcon name="trash" :size="15" />
-          <span>{{ deleting ? 'Deleting…' : 'Delete' }}</span>
-        </button>
       </div>
     </div>
 
     <StateBanner v-if="wasSaved" tone="success" message="Supplier saved successfully." />
-
-    <StateBanner
-      v-if="deleteError"
-      tone="error"
-      title="Supplier could not be deleted"
-      :message="deleteError"
-    />
 
     <StateBanner
       v-if="supplierStore.detailError"
@@ -151,7 +130,7 @@ async function confirmDeleteSupplier(): Promise<void> {
         </article>
       </section>
 
-      <section class="surface-card">
+      <section v-if="canViewBatches" class="surface-card">
         <div class="table-header">
           <div>
             <p class="section-kicker">DELIVERY TRACEABILITY</p>
@@ -193,7 +172,7 @@ async function confirmDeleteSupplier(): Promise<void> {
                 <th>Expiry</th>
                 <th>Status</th>
                 <th class="num-col">Remaining</th>
-                <th class="num-col">Unit cost</th>
+                <th v-if="canViewValuation" class="num-col">Unit cost</th>
               </tr>
             </thead>
             <tbody>
@@ -203,12 +182,13 @@ async function confirmDeleteSupplier(): Promise<void> {
                 </td>
                 <td>
                   <RouterLink
-                    v-if="batch.product"
+                    v-if="batch.product && canViewProducts"
                     :to="`/products/${batch.product.id}`"
                     class="row-action"
                   >
                     {{ batch.product.name }}
                   </RouterLink>
+                  <span v-else-if="batch.product">{{ batch.product.name }}</span>
                   <span v-else>Product unavailable</span>
                 </td>
                 <td class="tabular-nums">{{ formatDate(batch.expiry_date) }}</td>
@@ -225,24 +205,13 @@ async function confirmDeleteSupplier(): Promise<void> {
                   />
                 </td>
                 <td class="num-col">{{ batch.quantity_on_hand.toLocaleString() }}</td>
-                <td class="num-col">{{ formatCurrency(batch.unit_cost) }}</td>
+                <td v-if="canViewValuation" class="num-col">{{ formatCurrency(batch.unit_cost) }}</td>
               </tr>
             </tbody>
           </table>
         </ResponsiveTable>
       </section>
     </template>
-
-    <ConfirmDialog
-      :open="confirmDeleteOpen"
-      :title="`Delete ${supplier?.name ?? 'supplier'}?`"
-      message="This will remove the supplier from the directory. Suppliers linked to inventory batches may be blocked by the server."
-      confirm-label="Delete supplier"
-      :busy="deleting"
-      danger
-      @cancel="confirmDeleteOpen = false"
-      @confirm="confirmDeleteSupplier"
-    />
   </section>
 </template>
 

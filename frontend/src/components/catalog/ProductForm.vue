@@ -10,6 +10,7 @@ const props = defineProps<{
   saving: boolean
   submitError: string | null
   fieldErrors: Record<string, string[]>
+  canManageStatus: boolean
 }>()
 
 const emit = defineEmits<{ submit: [payload: ProductPayload] }>()
@@ -26,12 +27,21 @@ const form = reactive({
 })
 
 function submitForm(): void {
-  emit('submit', {
-    ...form,
+  const payload: ProductPayload = {
     category_id: Number(form.category_id),
-    selling_price: Number(form.selling_price),
+    sku: form.sku,
+    name: form.name,
     generic_name: form.generic_name.trim() || null,
-  })
+    unit: form.unit,
+    selling_price: Number(form.selling_price),
+    reorder_level: form.reorder_level,
+  }
+
+  if (props.canManageStatus) {
+    payload.is_active = form.is_active
+  }
+
+  emit('submit', payload)
 }
 
 function fieldError(field: string): string | undefined {
@@ -177,7 +187,7 @@ function fieldError(field: string): string | undefined {
           </small>
         </label>
 
-        <label class="active-toggle">
+        <label v-if="canManageStatus" class="active-toggle">
           <input v-model="form.is_active" type="checkbox" />
           <span class="toggle-indicator" aria-hidden="true"></span>
           <span>

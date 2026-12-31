@@ -2,17 +2,18 @@
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/layout/AppIcon.vue'
-import ConfirmDialog from '@/components/ui/ConfirmDialog.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
 import WorkspaceDialog from '@/components/ui/WorkspaceDialog.vue'
 import { useQueryFilters } from '@/composables/useQueryFilters'
 import { getApiErrorDetails } from '@/services/apiClient'
+import { useAuthStore } from '@/stores/auth'
 import { useCategoryStore } from '@/stores/categories'
 import type { Category } from '@/types/catalog'
 import { getCategorySummary, getVisibleCategories, normalizeCategorySort, normalizeCategoryUsage } from '@/utils/categoryDirectory'
 
+const auth = useAuthStore()
 const categoryStore = useCategoryStore()
 const dialogOpen = ref(false)
 const editingCategory = ref<Category | null>(null)
@@ -20,16 +21,13 @@ const saving = ref(false)
 const submitError = ref<string | null>(null)
 const fieldErrors = ref<Record<string, string[]>>({})
 const successMessage = ref<string | null>(null)
-const deleteCategoryTarget = ref<Category | null>(null)
-const blockedCategory = ref<Category | null>(null)
 const openMenuId = ref<number | null>(null)
-const deleting = ref(false)
-const deleteError = ref<string | null>(null)
-const pageError = ref<string | null>(null)
-const addButton = ref<HTMLButtonElement | null>(null)
 const nameInput = ref<HTMLInputElement | null>(null)
 const form = reactive({ name: '', description: '' })
 const dialogTitle = computed(() => editingCategory.value ? 'Edit category' : 'Add category')
+const canCreate = computed(() => auth.can('categories.create'))
+const canUpdate = computed(() => auth.can('categories.update'))
+const canViewProducts = computed(() => auth.can('products.view'))
 const filters = reactive({ search: '', usage: 'all', sort: 'name-asc' })
 useQueryFilters(filters, () => {})
 
@@ -96,62 +94,7 @@ function openCategoryDialog(category: Category | null = null): void {
   fieldErrors.value = {}
   submitError.value = null
   successMessage.value = null
-  pageError.value = null
   dialogOpen.value = true
-}
-
-function requestDeletion(category: Category): void {
-  openMenuId.value = null
-  if (category.products_count !== 0) {
-    blockedCategory.value = category
-    return
-  }
-  deleteCategoryTarget.value = category
-  deleteError.value = null
-  pageError.value = null
-  successMessage.value = null
-}
-
-function cancelDeletion(): void {
-  if (!deleting.value) {
-    const id = deleteCategoryTarget.value?.id
-    deleteCategoryTarget.value = null
-    deleteError.value = null
-    if (id !== undefined) void focusCategoryMenu(id)
-  }
-}
-
-function closeBlockedCategory(): void {
-  const id = blockedCategory.value?.id
-  blockedCategory.value = null
-  if (id !== undefined) void focusCategoryMenu(id)
-}
-
-async function deleteCategory(): Promise<void> {
-  const category = deleteCategoryTarget.value
-  if (!category || deleting.value) return
-  deleting.value = true
-  deleteError.value = null
-  try {
-    await categoryStore.deleteCategory(category.id)
-    deleteCategoryTarget.value = null
-    successMessage.value = `Category "${category.name}" deleted successfully.`
-    await nextTick()
-    addButton.value?.focus()
-  } catch (error: unknown) {
-    const details = getApiErrorDetails(error)
-    if (details.status === 409 || details.status === 404) {
-      deleteCategoryTarget.value = null
-      pageError.value = details.message
-      await categoryStore.fetchCategories()
-      await nextTick()
-      addButton.value?.focus()
-    } else {
-      deleteError.value = details.message
-    }
-  } finally {
-    deleting.value = false
-  }
 }
 
 async function focusCategoryName(): Promise<void> {
@@ -203,7 +146,7 @@ async function saveCategory(): Promise<void> {
       subtitle="Manage the medicine groups used to organize the product catalog."
     >
       <template #actions>
-        <button ref="addButton" type="button" class="btn btn--primary" @click="openCategoryDialog()">
+        <button v-if="canCreate" type="button" class="btn btn--primary" @click="openCategoryDialog()">
           <AppIcon name="plus" :size="16" />
           <span>Add category</span>
         </button>
@@ -211,7 +154,6 @@ async function saveCategory(): Promise<void> {
     </PageHeader>
 
     <StateBanner v-if="successMessage" tone="success" :message="successMessage" />
-    <StateBanner v-if="pageError" tone="error" title="Category could not be deleted" :message="pageError" />
 
     <StateBanner
       v-if="categoryStore.error"
@@ -290,7 +232,7 @@ async function saveCategory(): Promise<void> {
         icon="categories"
         title="No categories available"
         description="Add a category to start organizing the pharmacy catalog."
-        action-label="Add category"
+        :action-label="canCreate ? 'Add category' : undefined"
         @action="openCategoryDialog()"
       />
     </div>
@@ -315,7 +257,12 @@ async function saveCategory(): Promise<void> {
           <span class="category-symbol">
             <AppIcon name="categories" :size="20" />
           </span>
-          <div class="category-menu" @focusout="closeMenuOnFocusOut" @keydown.esc.stop.prevent="dismissMenu(category.id)">
+          <div
+            v-if="canUpdate"
+            class="category-menu"
+            @focusout="closeMenuOnFocusOut"
+            @keydown.esc.stop.prevent="dismissMenu(category.id)"
+          >
             <button
               :id="`category-menu-trigger-${category.id}`"
               type="button"
@@ -331,9 +278,6 @@ async function saveCategory(): Promise<void> {
               <button type="button" @click="openCategoryDialog(category)">
                 <AppIcon name="edit" :size="16" /> Edit
               </button>
-              <button type="button" class="category-menu__delete" @click="requestDeletion(category)">
-                <AppIcon name="trash" :size="16" /> Delete
-              </button>
             </div>
           </div>
         </div>
@@ -346,6 +290,7 @@ async function saveCategory(): Promise<void> {
           </span>
           <div class="category-card-actions">
             <RouterLink
+              v-if="canViewProducts"
               :to="{ path: '/products', query: { category_id: category.id } }"
               class="row-action"
               :aria-label="`View ${category.products_count ?? 0} products in ${category.name}`"
@@ -401,37 +346,6 @@ async function saveCategory(): Promise<void> {
       </form>
     </WorkspaceDialog>
 
-    <WorkspaceDialog :open="Boolean(blockedCategory)" title="Category cannot be deleted" @close="closeBlockedCategory">
-      <template v-if="blockedCategory">
-        <p class="category-blocked-message">
-          {{ blockedCategory.products_count === undefined
-            ? 'The product count is unavailable. Refresh the category list before deleting.'
-            : 'Reassign products to another category before deleting.' }}
-        </p>
-        <div class="category-form-actions">
-          <button type="button" class="btn btn--secondary" @click="closeBlockedCategory">Close</button>
-          <RouterLink
-            v-if="blockedCategory.products_count !== undefined"
-            class="btn btn--primary"
-            :to="{ path: '/products', query: { category_id: blockedCategory.id } }"
-            @click="closeBlockedCategory"
-          >View products</RouterLink>
-          <button v-else type="button" class="btn btn--primary" @click="closeBlockedCategory(); categoryStore.fetchCategories()">Refresh</button>
-        </div>
-      </template>
-    </WorkspaceDialog>
-
-    <ConfirmDialog
-      :open="Boolean(deleteCategoryTarget)"
-      title="Delete category?"
-      :message="deleteCategoryTarget ? `Delete the category ${deleteCategoryTarget.name}? This cannot be undone.` : ''"
-      confirm-label="Delete category"
-      danger
-      :busy="deleting"
-      :error="deleteError"
-      @cancel="cancelDeletion"
-      @confirm="deleteCategory"
-    />
   </section>
 </template>
 
@@ -545,10 +459,6 @@ async function saveCategory(): Promise<void> {
   background: var(--color-hover);
 }
 
-.category-menu__panel .category-menu__delete {
-  color: var(--status-danger-text);
-}
-
 .category-card h2 {
   margin: 16px 0 6px;
   color: var(--color-ink);
@@ -581,11 +491,6 @@ async function saveCategory(): Promise<void> {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-}
-
-.category-blocked-message {
-  margin: 0 0 16px;
-  color: var(--color-ink-secondary);
 }
 
 .category-form,

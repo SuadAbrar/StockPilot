@@ -18,7 +18,7 @@ export interface SupplierPayload {
   phone: string | null
   email: string | null
   address: string | null
-  is_active: boolean
+  is_active?: boolean
 }
 
 export interface SupplierQuery {
@@ -38,6 +38,6 @@ export interface SupplierBatch {
   is_expired: boolean
   days_until_expiry: number
   quantity_on_hand: number
-  unit_cost: string
+  unit_cost?: string
   received_at: string | null
 }

@@ -5,7 +5,7 @@ import { useQueryFilters } from '@/composables/useQueryFilters'
 import { useTableTools, collectPages, filterKey } from '@/composables/useTableTools'
 import SortHeader from '@/components/ui/SortHeader.vue'
 import TableTools from '@/components/ui/TableTools.vue'
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/layout/AppIcon.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
@@ -13,9 +13,12 @@ import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
+import { useAuthStore } from '@/stores/auth'
 import { useSupplierStore } from '@/stores/suppliers'
 
+const auth = useAuthStore()
 const supplierStore = useSupplierStore()
+const canCreateSupplier = computed(() => auth.can('suppliers.create'))
 
 onMounted(() => void supplierStore.fetchSuppliers())
 
@@ -71,7 +74,7 @@ useQueryFilters(supplierStore.query, () => void supplierStore.fetchSuppliers(), 
       subtitle="Manage supplier contacts and review their delivered inventory."
     >
       <template #actions>
-        <RouterLink to="/suppliers/new" class="btn btn--primary">
+        <RouterLink v-if="canCreateSupplier" to="/suppliers/new" class="btn btn--primary">
           <AppIcon name="plus" :size="16" />
           <span>Add supplier</span>
         </RouterLink>
