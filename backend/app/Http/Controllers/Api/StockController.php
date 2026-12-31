@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\StoreStockInRequest;
+use App\Http\Requests\DisposeExpiredStockRequest;
 use App\Http\Requests\StoreStockAdjustmentRequest;
+use App\Http\Requests\StoreStockInRequest;
 use App\Http\Requests\StoreStockOutRequest;
 use App\Http\Resources\BatchResource;
 use App\Http\Resources\StockMovementResource;
@@ -19,7 +20,7 @@ class StockController extends Controller
      */
     public function stockIn(StoreStockInRequest $request, InventoryService $inventoryService): JsonResponse
     {
-        $result = $inventoryService->stockIn($request->validated());
+        $result = $inventoryService->stockIn($request->validated(), $request->user()->id);
 
         return response()->json([
             'data' => [
@@ -34,7 +35,7 @@ class StockController extends Controller
      */
     public function stockOut(StoreStockOutRequest $request, InventoryService $inventoryService): JsonResponse
     {
-        $movements = $inventoryService->stockOut($request->validated());
+        $movements = $inventoryService->stockOut($request->validated(), $request->user()->id);
 
         return response()->json([
             'data' => StockMovementResource::collection($movements),
@@ -46,7 +47,22 @@ class StockController extends Controller
      */
     public function adjustment(StoreStockAdjustmentRequest $request, InventoryService $inventoryService): JsonResponse
     {
-        $result = $inventoryService->adjust($request->validated());
+        $result = $inventoryService->adjust($request->validated(), $request->user()->id);
+
+        return response()->json([
+            'data' => [
+                'batch' => new BatchResource($result['batch']),
+                'movement' => new StockMovementResource($result['movement']),
+            ],
+        ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Dispose of remaining stock from an expired batch.
+     */
+    public function disposeExpired(DisposeExpiredStockRequest $request, InventoryService $inventoryService): JsonResponse
+    {
+        $result = $inventoryService->disposeExpired($request->validated(), $request->user()->id);
 
         return response()->json([
             'data' => [

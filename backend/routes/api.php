@@ -143,4 +143,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function (): void {
     Route::post('/stock/adjustments', [StockController::class, 'adjustment'])
         ->middleware('permission:stock-adjustments.create,web')
         ->name('stock.adjustments');
+    Route::post('/expired-stock/dispose', [StockController::class, 'disposeExpired'])
+        ->middleware('permission:expired-stock.dispose,web')
+        ->name('expired-stock.dispose');
 });
