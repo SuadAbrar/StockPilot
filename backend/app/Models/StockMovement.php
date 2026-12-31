@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StockMovementReason;
 use App\Enums\StockMovementType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,7 +19,9 @@ class StockMovement extends Model
 
     protected $fillable = [
         'batch_id',
+        'user_id',
         'type',
+        'reason',
         'quantity',
         'quantity_before',
         'quantity_after',
@@ -31,6 +34,7 @@ class StockMovement extends Model
     {
         return [
             'type' => StockMovementType::class,
+            'reason' => StockMovementReason::class,
             'quantity' => 'integer',
             'quantity_before' => 'integer',
             'quantity_after' => 'integer',
@@ -44,5 +48,13 @@ class StockMovement extends Model
     public function batch(): BelongsTo
     {
         return $this->belongsTo(Batch::class);
+    }
+
+    /**
+     * User responsible for this movement, when recorded.
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }
