@@ -245,14 +245,13 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/expired-stock/dispose',
     name: 'expired-stock-dispose',
-    component: moduleView,
+    component: () => import('@/views/ExpiredStockDisposalView.vue'),
     meta: {
       title: 'Expired stock disposal',
       section: 'INVENTORY HEALTH',
-      description: 'Manage the approved disposal workflow for expired inventory.',
-      stage: 'PLANNED',
+      description: 'Dispose of expired batches with a traceable expiry stock movement.',
+      stage: 'STAGE 8',
       permissions: ['expired-stock.dispose'],
-      planned: true,
     },
   },
   {

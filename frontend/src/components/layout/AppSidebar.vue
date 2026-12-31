@@ -73,6 +73,7 @@ const primaryDefinitions: NavLink[] = [
 const stockDefinitions: NavLink[] = [
   { label: 'Stock in', to: '/stock/in', icon: 'stock-in', permissions: ['stock.receive'] },
   { label: 'Stock out', to: '/stock/out', icon: 'stock-out', permissions: ['stock.issue'] },
+  { label: 'Expired disposal', to: '/expired-stock/dispose', icon: 'trash', permissions: ['expired-stock.dispose'] },
   { label: 'Movements', to: '/movements', icon: 'movements', permissions: ['stock-movements.view'] },
 ]
 
