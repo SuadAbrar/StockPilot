@@ -5,7 +5,7 @@ import { useQueryFilters } from '@/composables/useQueryFilters'
 import { useTableTools, collectPages, filterKey } from '@/composables/useTableTools'
 import SortHeader from '@/components/ui/SortHeader.vue'
 import TableTools from '@/components/ui/TableTools.vue'
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/layout/AppIcon.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
@@ -15,11 +15,16 @@ import StateBanner from '@/components/ui/StateBanner.vue'
 import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge.vue'
 import SearchSelect from '@/components/ui/SearchSelect.vue'
 import { loadProductFilterOptions, loadSupplierFilterOptions, resolveProductOption, resolveSupplierOption } from '@/composables/useInventoryOptions'
+import { useAuthStore } from '@/stores/auth'
 import { useBatchStore } from '@/stores/batches'
 import type { InventoryBatch } from '@/types/batches'
 import { formatCurrency, formatDate, formatExpiryCountdown } from '@/utils/formatters'
 
+const auth = useAuthStore()
 const batchStore = useBatchStore()
+const canViewProducts = computed(() => auth.can('products.view'))
+const canViewSuppliers = computed(() => auth.can('suppliers.view'))
+const canViewValuation = computed(() => auth.can('reports.valuation.view'))
 onMounted(() => void batchStore.fetchBatches())
 
 function applyFilters(): void {
@@ -52,18 +57,19 @@ function batchStockBadge(batch: InventoryBatch): { label: string; tone: StatusTo
 }
 
 function getTableRows() { return batchStore.batches }
+const batchColumns = [
+  { label: 'Product', value: (r: InventoryBatch) => r.product?.name },
+  { label: 'Batch number', value: (r: InventoryBatch) => r.batch_number },
+  { label: 'Supplier', value: (r: InventoryBatch) => r.supplier?.name },
+  { label: 'Expiry', value: (r: InventoryBatch) => r.expiry_date },
+  { label: 'Remaining', value: (r: InventoryBatch) => r.quantity_on_hand },
+  ...(canViewValuation.value ? [{ label: 'Unit cost', value: (r: InventoryBatch) => Number(r.unit_cost) }] : []),
+  { label: 'Stock status', value: (r: InventoryBatch) => r.is_expired ? "Expired" : r.quantity_on_hand ? "Available" : "Depleted" }
+]
 const {
   sortedRows, sortColumn, ascending, toggleSort, busy: tableBusy, error: tableError, selected, allSelected, toggleRow, toggleAll, exportCsv,
 } = useTableTools<NonNullable<ReturnType<typeof getTableRows>[number]>>(
-  getTableRows, [
-  { label: 'Product', value: (r) => r.product?.name },
-  { label: 'Batch number', value: (r) => r.batch_number },
-  { label: 'Supplier', value: (r) => r.supplier?.name },
-  { label: 'Expiry', value: (r) => r.expiry_date },
-  { label: 'Remaining', value: (r) => r.quantity_on_hand },
-  { label: 'Unit cost', value: (r) => Number(r.unit_cost) },
-  { label: 'Stock status', value: (r) => r.is_expired ? "Expired" : r.quantity_on_hand ? "Available" : "Depleted" }
-  ], (r) => r.id,
+  getTableRows, batchColumns, (r) => r.id,
   {
     loadAll: () => {
       const params = { ...batchStore.query }
@@ -110,11 +116,11 @@ useQueryFilters(batchStore.query, () => void batchStore.fetchBatches(), ['produc
           </div>
         </label>
 
-        <div class="filter-field">
+        <div v-if="canViewProducts" class="filter-field">
           <span class="filter-field__label">Product</span>
           <SearchSelect v-model="batchStore.query.product_id" :load="loadProductFilterOptions" :resolve="resolveProductOption" placeholder="All products" aria-label="Product" />
         </div>
-        <div class="filter-field">
+        <div v-if="canViewSuppliers" class="filter-field">
           <span class="filter-field__label">Supplier</span>
           <SearchSelect v-model="batchStore.query.supplier_id" :load="loadSupplierFilterOptions" :resolve="resolveSupplierOption" placeholder="All suppliers" aria-label="Supplier" />
         </div>
@@ -180,20 +186,20 @@ useQueryFilters(batchStore.query, () => void batchStore.fetchBatches(), ['produc
               <SortHeader label="Supplier" :index="2" :active="sortColumn" :ascending="ascending" @sort="toggleSort" />
               <SortHeader label="Expiry" :index="3" :active="sortColumn" :ascending="ascending" @sort="toggleSort" />
               <SortHeader label="Remaining" :index="4" :active="sortColumn" :ascending="ascending" :numeric="true" @sort="toggleSort" />
-              <SortHeader label="Unit cost" :index="5" :active="sortColumn" :ascending="ascending" :numeric="true" @sort="toggleSort" />
-              <SortHeader label="Stock status" :index="6" :active="sortColumn" :ascending="ascending" @sort="toggleSort" />
+              <SortHeader v-if="canViewValuation" label="Unit cost" :index="5" :active="sortColumn" :ascending="ascending" :numeric="true" @sort="toggleSort" />
+              <SortHeader label="Stock status" :index="canViewValuation ? 6 : 5" :active="sortColumn" :ascending="ascending" @sort="toggleSort" />
             </tr>
           </thead>
           <tbody v-if="batchStore.loading && batchStore.batches.length === 0">
             <tr v-for="row in 5" :key="row">
-              <td v-for="column in 7" :key="column">
+              <td v-for="column in (canViewValuation ? 8 : 7)" :key="column">
                 <span class="skeleton-line" style="width: 72%"></span>
               </td>
             </tr>
           </tbody>
           <tbody v-else-if="!batchStore.error && batchStore.batches.length === 0">
             <tr>
-              <td colspan="7">
+              <td :colspan="canViewValuation ? 8 : 7">
                 <EmptyState
                   icon="batches"
                   title="No batches match these filters"
@@ -209,13 +215,17 @@ useQueryFilters(batchStore.query, () => void batchStore.fetchBatches(), ['produc
               <td><input type="checkbox" :aria-label="'Select ' + batch.batch_number" :checked="selected.includes(batch.id)" @change="toggleRow(batch.id)" /></td>
               <td>
                 <RouterLink
-                  v-if="batch.product"
+                  v-if="batch.product && canViewProducts"
                   :to="`/products/${batch.product.id}`"
                   class="cell-link product-cell"
                 >
                   <strong class="cell-primary">{{ batch.product.name }}</strong>
                   <span class="cell-secondary code-mono">{{ batch.product.sku }}</span>
                 </RouterLink>
+                <div v-else-if="batch.product" class="cell-stack product-cell">
+                  <strong class="cell-primary">{{ batch.product.name }}</strong>
+                  <span class="cell-secondary code-mono">{{ batch.product.sku }}</span>
+                </div>
                 <div v-else class="cell-stack product-cell">
                   <strong class="cell-primary">Product unavailable</strong>
                   <span class="cell-secondary">Product #{{ batch.product_id }}</span>
@@ -239,7 +249,7 @@ useQueryFilters(batchStore.query, () => void batchStore.fetchBatches(), ['produc
                 <strong class="quantity-value">{{ batch.quantity_on_hand.toLocaleString() }}</strong>
                 <span class="quantity-unit">{{ batch.product?.unit ?? 'units' }}</span>
               </td>
-              <td class="num-col cost-value">{{ formatCurrency(batch.unit_cost) }}</td>
+              <td v-if="canViewValuation" class="num-col cost-value">{{ formatCurrency(batch.unit_cost) }}</td>
               <td>
                 <StatusBadge
                   :label="batchStockBadge(batch).label"

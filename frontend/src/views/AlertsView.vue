@@ -5,7 +5,6 @@ import { useQueryFilters } from '@/composables/useQueryFilters'
 import SearchSelect from '@/components/ui/SearchSelect.vue'
 import { loadProductOptions, resolveProductOption } from '@/composables/useInventoryOptions'
 import { RouterLink } from 'vue-router'
-import AppIcon from '@/components/layout/AppIcon.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -13,16 +12,25 @@ import StateBanner from '@/components/ui/StateBanner.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import { alertService } from '@/services/alertService'
 import { getApiErrorDetails } from '@/services/apiClient'
+import { useAuthStore } from '@/stores/auth'
 import { useCategoryStore } from '@/stores/categories'
 import type { LowStockAlert } from '@/types/alerts'
 import type { PaginationMeta } from '@/types/api'
 import type { InventoryBatch } from '@/types/batches'
 import { formatDate, formatExpiryCountdown } from '@/utils/formatters'
+import { getAllowedAlertTabs, type AlertTab } from '@/utils/permissions'
 
-type AlertTab = 'low-stock' | 'expiring' | 'expired'
+const tabMeta: Record<AlertTab, { label: string; dotClass: string }> = {
+  'low-stock': { label: 'Low stock', dotClass: 'tab-dot--low' },
+  expiring: { label: 'Expiring soon', dotClass: 'tab-dot--soon' },
+  expired: { label: 'Expired stock', dotClass: 'tab-dot--expired' },
+}
 
-const tabOrder: AlertTab[] = ['low-stock', 'expiring', 'expired']
+const auth = useAuthStore()
 const categoryStore = useCategoryStore()
+const allowedTabs = computed<AlertTab[]>(() => getAllowedAlertTabs(auth.permissions))
+const canViewCategories = computed(() => auth.can('categories.view'))
+const canViewProducts = computed(() => auth.can('products.view'))
 const lowStockItems = ref<LowStockAlert[]>([])
 const expiringItems = ref<InventoryBatch[]>([])
 const expiredItems = ref<InventoryBatch[]>([])
@@ -44,7 +52,11 @@ const query = reactive({
 })
 
 const activeTab = computed<AlertTab>({
-  get: () => tabOrder.includes(query.tab as AlertTab) ? query.tab as AlertTab : 'low-stock',
+  get: () => {
+    const candidate = query.tab as AlertTab
+    if (allowedTabs.value.includes(candidate)) return candidate
+    return allowedTabs.value[0] ?? 'low-stock'
+  },
   set: (value) => { query.tab = value },
 })
 const tabCounts = reactive<Record<AlertTab, number | null>>({ 'low-stock': null, expiring: null, expired: null })
@@ -52,15 +64,23 @@ let countRequest = 0
 let listRequest = 0
 async function loadTabCounts(): Promise<void> {
   const current = ++countRequest
+  const tabs = allowedTabs.value
   const results = await Promise.allSettled([
-    alertService.getLowStock({ search: query.search || undefined, category_id: query.category_id, page: 1, per_page: 1 }),
-    alertService.getExpiring({ within_days: query.within_days, product_id: query.product_id, page: 1, per_page: 1 }),
-    alertService.getExpired({ product_id: query.product_id, page: 1, per_page: 1 }),
+    tabs.includes('low-stock')
+      ? alertService.getLowStock({ search: query.search || undefined, category_id: query.category_id, page: 1, per_page: 1 })
+      : Promise.resolve(null),
+    tabs.includes('expiring')
+      ? alertService.getExpiring({ within_days: query.within_days, product_id: query.product_id, page: 1, per_page: 1 })
+      : Promise.resolve(null),
+    tabs.includes('expired')
+      ? alertService.getExpired({ product_id: query.product_id, page: 1, per_page: 1 })
+      : Promise.resolve(null),
   ])
   if (current !== countRequest) return
-  tabOrder.forEach((tab, index) => {
+  const keys: AlertTab[] = ['low-stock', 'expiring', 'expired']
+  keys.forEach((tab, index) => {
     const result = results[index]
-    tabCounts[tab] = result?.status === 'fulfilled' ? result.value.meta.total : null
+    tabCounts[tab] = result?.status === 'fulfilled' && result.value ? result.value.meta.total : null
   })
 }
 
@@ -79,6 +99,12 @@ onMounted(() => {
 })
 
 async function loadFilterOptions(): Promise<void> {
+  if (!canViewCategories.value || !allowedTabs.value.includes('low-stock')) {
+    optionsLoading.value = false
+    optionsError.value = null
+    return
+  }
+
   optionsLoading.value = true
   optionsError.value = null
   try {
@@ -92,6 +118,12 @@ async function loadFilterOptions(): Promise<void> {
 }
 
 async function loadAlerts(): Promise<void> {
+  if (!allowedTabs.value.includes(activeTab.value)) {
+    loading.value = false
+    error.value = null
+    return
+  }
+
   const current = ++listRequest
   loading.value = true
   error.value = null
@@ -141,9 +173,11 @@ function selectTab(tab: AlertTab): void {
 
 function onTabKeydown(event: KeyboardEvent, index: number): void {
   if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+  const tabs = allowedTabs.value
+  if (tabs.length === 0) return
   event.preventDefault()
   const delta = event.key === 'ArrowRight' ? 1 : -1
-  const nextTab = tabOrder[(index + delta + tabOrder.length) % tabOrder.length]
+  const nextTab = tabs[(index + delta + tabs.length) % tabs.length]
   if (nextTab) selectTab(nextTab)
 }
 
@@ -183,50 +217,20 @@ useQueryFilters(query, () => { void loadAlerts(); void loadTabCounts() }, ['cate
 
     <div class="alert-tabs" role="tablist" aria-label="Inventory alert categories">
       <button
+        v-for="(tab, index) in allowedTabs"
+        :key="tab"
         type="button"
         role="tab"
         class="alert-tab"
-        :class="{ 'alert-tab--active': activeTab === 'low-stock' }"
-        :aria-selected="activeTab === 'low-stock'"
-        @click="selectTab('low-stock')"
-        @keydown="onTabKeydown($event, 0)"
+        :class="{ 'alert-tab--active': activeTab === tab }"
+        :aria-selected="activeTab === tab"
+        @click="selectTab(tab)"
+        @keydown="onTabKeydown($event, index)"
       >
-        <span class="tab-dot tab-dot--low" aria-hidden="true"></span>
-        <span>Low stock</span>
-        <span v-if="tabCounts['low-stock'] !== null" class="tab-count tabular-nums">
-          {{ tabCounts['low-stock'] }}
-        </span>
-      </button>
-
-      <button
-        type="button"
-        role="tab"
-        class="alert-tab"
-        :class="{ 'alert-tab--active': activeTab === 'expiring' }"
-        :aria-selected="activeTab === 'expiring'"
-        @click="selectTab('expiring')"
-        @keydown="onTabKeydown($event, 1)"
-      >
-        <span class="tab-dot tab-dot--soon" aria-hidden="true"></span>
-        <span>Expiring soon</span>
-        <span v-if="tabCounts.expiring !== null" class="tab-count tabular-nums">
-          {{ tabCounts.expiring }}
-        </span>
-      </button>
-
-      <button
-        type="button"
-        role="tab"
-        class="alert-tab"
-        :class="{ 'alert-tab--active': activeTab === 'expired' }"
-        :aria-selected="activeTab === 'expired'"
-        @click="selectTab('expired')"
-        @keydown="onTabKeydown($event, 2)"
-      >
-        <span class="tab-dot tab-dot--expired" aria-hidden="true"></span>
-        <span>Expired stock</span>
-        <span v-if="tabCounts.expired !== null" class="tab-count tabular-nums">
-          {{ tabCounts.expired }}
+        <span class="tab-dot" :class="tabMeta[tab].dotClass" aria-hidden="true"></span>
+        <span>{{ tabMeta[tab].label }}</span>
+        <span v-if="tabCounts[tab] !== null" class="tab-count tabular-nums">
+          {{ tabCounts[tab] }}
         </span>
       </button>
     </div>
@@ -237,18 +241,18 @@ useQueryFilters(query, () => { void loadAlerts(); void loadTabCounts() }, ['cate
           <span class="filter-field__label">Search products</span>
           <input v-model.trim="query.search" type="search" class="ui-input" placeholder="Name or SKU" />
         </label>
-        <div v-else class="filter-field filter-field--search">
+        <div v-else-if="canViewProducts" class="filter-field filter-field--search">
           <span class="filter-field__label">Product</span>
           <SearchSelect v-model="query.product_id" :load="loadProductOptions" :resolve="resolveProductOption" placeholder="All products" aria-label="Product" />
         </div>
-        <label v-if="activeTab === 'low-stock'" class="filter-field">
+        <label v-if="activeTab === 'low-stock' && canViewCategories" class="filter-field">
           <span class="filter-field__label">Category</span>
           <select v-model.number="query.category_id" class="ui-select" :disabled="optionsLoading">
             <option :value="undefined">All categories</option>
             <option v-for="category in categoryStore.categories" :key="category.id" :value="category.id">{{ category.name }}</option>
           </select>
         </label>
-        <label v-else class="filter-field">
+        <label v-else-if="activeTab !== 'low-stock'" class="filter-field">
           <span class="filter-field__label">Expiry window</span>
           <select v-model.number="query.within_days" class="ui-select" :disabled="activeTab === 'expired'">
             <option :value="30">Next 30 days</option>
@@ -343,13 +347,20 @@ useQueryFilters(query, () => { void loadAlerts(); void loadTabCounts() }, ['cate
           <tbody v-else>
             <tr v-for="product in lowStockItems" :key="product.id">
               <td>
-                <RouterLink :to="`/products/${product.id}`" class="cell-link product-cell">
+                <RouterLink v-if="canViewProducts" :to="`/products/${product.id}`" class="cell-link product-cell">
                   <strong class="cell-primary">{{ product.name }}</strong>
                   <span class="cell-secondary">
                     {{ product.generic_name || 'Generic name not set' }} ·
                     <span class="code-mono">{{ product.sku }}</span>
                   </span>
                 </RouterLink>
+                <div v-else class="cell-stack product-cell">
+                  <strong class="cell-primary">{{ product.name }}</strong>
+                  <span class="cell-secondary">
+                    {{ product.generic_name || 'Generic name not set' }} ·
+                    <span class="code-mono">{{ product.sku }}</span>
+                  </span>
+                </div>
               </td>
               <td>{{ product.category?.name ?? 'Unassigned' }}</td>
               <td class="num-col">
@@ -426,13 +437,17 @@ useQueryFilters(query, () => { void loadAlerts(); void loadTabCounts() }, ['cate
             >
               <td>
                 <RouterLink
-                  v-if="batch.product"
+                  v-if="batch.product && canViewProducts"
                   :to="`/products/${batch.product.id}`"
                   class="cell-link product-cell"
                 >
                   <strong class="cell-primary">{{ batch.product.name }}</strong>
                   <span class="cell-secondary code-mono">{{ batch.product.sku }}</span>
                 </RouterLink>
+                <div v-else-if="batch.product" class="cell-stack product-cell">
+                  <strong class="cell-primary">{{ batch.product.name }}</strong>
+                  <span class="cell-secondary code-mono">{{ batch.product.sku }}</span>
+                </div>
                 <div v-else class="cell-stack product-cell">
                   <strong class="cell-primary">Product unavailable</strong>
                   <span class="cell-secondary">Product #{{ batch.product_id }}</span>

@@ -12,9 +12,14 @@ import { formatCurrency, formatDate, pluralUnit } from '@/utils/formatters'
 import type { Product } from '@/types/catalog'
 import { getApiErrorDetails } from '@/services/apiClient'
 import { stockService } from '@/services/stockService'
+import { useAuthStore } from '@/stores/auth'
 import type { StockInPayload } from '@/types/stockOperations'
 
 const route = useRoute()
+const auth = useAuthStore()
+const canViewBatches = computed(() => auth.can('batches.view'))
+const canViewProducts = computed(() => auth.can('products.view'))
+const canViewSuppliers = computed(() => auth.can('suppliers.view'))
 const saving = ref(false)
 const submitError = ref<string | null>(null)
 const fieldErrors = ref<Record<string, string[]>>({})
@@ -53,12 +58,14 @@ watch(() => form.product_id, async (id, _, onCleanup) => {
   if (!id) return
   try {
     const [product, batches] = await Promise.all([
-      productService.getProduct(id),
-      batchService.getBatches({ search: '', product_id: id, status: 'available', per_page: 1, page: 1 }),
+      canViewProducts.value ? productService.getProduct(id) : Promise.resolve(null),
+      canViewBatches.value
+        ? batchService.getBatches({ search: '', product_id: id, status: 'available', per_page: 1, page: 1 })
+        : Promise.resolve(null),
     ])
     if (active) {
       selectedProduct.value = product
-      nextExpiry.value = batches.data[0]?.expiry_date ?? null
+      nextExpiry.value = batches?.data[0]?.expiry_date ?? null
     }
   } catch {
     if (active) contextError.value = true
@@ -115,7 +122,7 @@ async function submit(): Promise<void> {
       subtitle="Record a supplier delivery and add its quantity to a traceable batch."
     >
       <template #actions>
-        <RouterLink to="/batches" class="row-action">
+        <RouterLink v-if="canViewBatches" to="/batches" class="row-action">
           <span>View batches</span>
           <AppIcon name="arrow-right" :size="14" />
         </RouterLink>
@@ -124,7 +131,7 @@ async function submit(): Promise<void> {
 
     <form class="operation-form" @submit.prevent="submit">
       <StateBanner v-if="successMessage" tone="success" :message="successMessage">
-        <template #action>
+        <template v-if="canViewBatches" #action>
           <RouterLink to="/batches" class="row-action">Review batches</RouterLink>
         </template>
       </StateBanner>
@@ -161,7 +168,7 @@ async function submit(): Promise<void> {
             </small>
           </label>
 
-          <label class="form-field">
+          <label v-if="canViewSuppliers" class="form-field">
             <span>Supplier</span>
             <SearchSelect :model-value="form.supplier_id || undefined"
               @update:model-value="form.supplier_id = $event ?? 0"

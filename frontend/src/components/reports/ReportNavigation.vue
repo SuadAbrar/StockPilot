@@ -1,18 +1,22 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
+const auth = useAuthStore()
 const reports = [
-  { label: 'Stock levels', to: '/reports/stock-levels' },
-  { label: 'Inventory valuation', to: '/reports/inventory-valuation' },
-  { label: 'Stock movements', to: '/reports/stock-movements' },
-  { label: 'Expiry report', to: '/reports/expiry' },
+  { label: 'Stock levels', to: '/reports/stock-levels', permission: 'reports.stock-levels.view' },
+  { label: 'Inventory valuation', to: '/reports/inventory-valuation', permission: 'reports.valuation.view' },
+  { label: 'Stock movements', to: '/reports/stock-movements', permission: 'reports.movements.view' },
+  { label: 'Expiry report', to: '/reports/expiry', permission: 'reports.expiry.view' },
 ]
+const visibleReports = computed(() => reports.filter((report) => auth.can(report.permission)))
 </script>
 
 <template>
-  <nav class="report-nav" aria-label="Inventory reports">
+  <nav v-if="visibleReports.length" class="report-nav" aria-label="Inventory reports">
     <RouterLink
-      v-for="report in reports"
+      v-for="report in visibleReports"
       :key="report.to"
       :to="report.to"
       active-class="report-nav__link--active"

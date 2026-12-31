@@ -5,7 +5,7 @@ import { useTableTools, collectPages, filterKey } from '@/composables/useTableTo
 import SortHeader from '@/components/ui/SortHeader.vue'
 import TableTools from '@/components/ui/TableTools.vue'
 import ReportPrint from '@/components/reports/ReportPrint.vue'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import ReportPagination from '@/components/reports/ReportPagination.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
@@ -14,9 +14,13 @@ import StateBanner from '@/components/ui/StateBanner.vue'
 import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge.vue'
 import { getApiErrorDetails } from '@/services/apiClient'
 import { reportService } from '@/services/reportService'
+import { useAuthStore } from '@/stores/auth'
 import type { PaginationMeta } from '@/types/api'
 import type { StockMovementReportRow } from '@/types/reports'
 import { formatDate } from '@/utils/formatters'
+
+const auth = useAuthStore()
+const canViewProducts = computed(() => auth.can('products.view'))
 
 const rows = ref<StockMovementReportRow[]>([])
 const pagination = ref<PaginationMeta | null>(null)
@@ -199,10 +203,14 @@ useQueryFilters(query, () => void loadReport(), [])
           <tbody v-else>
             <tr v-for="(row, index) in sortedRows" :key="`${row.product.id}-${row.type}-${index}`">
               <td>
-                <RouterLink :to="`/products/${row.product.id}`" class="cell-link">
+                <RouterLink v-if="canViewProducts" :to="`/products/${row.product.id}`" class="cell-link">
                   <strong class="cell-primary">{{ row.product.name }}</strong>
                   <span class="cell-secondary code-mono">{{ row.product.sku }}</span>
                 </RouterLink>
+                <div v-else class="cell-stack">
+                  <strong class="cell-primary">{{ row.product.name }}</strong>
+                  <span class="cell-secondary code-mono">{{ row.product.sku }}</span>
+                </div>
               </td>
               <td>{{ row.product.category?.name ?? 'Unassigned' }}</td>
               <td>

@@ -5,7 +5,7 @@ import { useTableTools, collectPages, filterKey } from '@/composables/useTableTo
 import SortHeader from '@/components/ui/SortHeader.vue'
 import TableTools from '@/components/ui/TableTools.vue'
 import ReportPrint from '@/components/reports/ReportPrint.vue'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/layout/AppIcon.vue'
 import ReportPagination from '@/components/reports/ReportPagination.vue'
@@ -14,12 +14,16 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import StateBanner from '@/components/ui/StateBanner.vue'
 import { getApiErrorDetails } from '@/services/apiClient'
 import { reportService } from '@/services/reportService'
+import { useAuthStore } from '@/stores/auth'
 import { useCategoryStore } from '@/stores/categories'
 import type { PaginationMeta } from '@/types/api'
 import type { InventoryValuationReportRow } from '@/types/reports'
 import { formatCurrency } from '@/utils/formatters'
 
+const auth = useAuthStore()
 const categoryStore = useCategoryStore()
+const canViewCategories = computed(() => auth.can('categories.view'))
+const canViewProducts = computed(() => auth.can('products.view'))
 const rows = ref<InventoryValuationReportRow[]>([])
 const pagination = ref<PaginationMeta | null>(null)
 const loading = ref(false)
@@ -34,7 +38,7 @@ const query = reactive({
 
 onMounted(() => {
   void loadReport()
-  void categoryStore.fetchCategories()
+  if (canViewCategories.value) void categoryStore.fetchCategories()
 })
 
 async function loadReport(): Promise<void> {
@@ -133,7 +137,7 @@ useQueryFilters(query, () => void loadReport(), ['category_id'])
           </div>
         </label>
 
-        <label class="filter-field">
+        <label v-if="canViewCategories" class="filter-field">
           <span class="filter-field__label">Category</span>
           <select v-model.number="query.category_id" class="ui-select">
             <option :value="undefined">All categories</option>
@@ -224,7 +228,7 @@ useQueryFilters(query, () => void loadReport(), ['category_id'])
           <tbody v-else>
             <tr v-for="product in sortedRows" :key="product.id">
               <td>
-                <RouterLink :to="`/products/${product.id}`" class="cell-link product-cell">
+                <RouterLink v-if="canViewProducts" :to="`/products/${product.id}`" class="cell-link product-cell">
                   <strong class="cell-primary">{{ product.name }}</strong>
                   <span class="cell-secondary tabular-nums">
                     {{ product.category?.name ?? 'Unassigned' }} ·
@@ -232,6 +236,14 @@ useQueryFilters(query, () => void loadReport(), ['category_id'])
                     {{ product.physical_stock.toLocaleString() }} physical units
                   </span>
                 </RouterLink>
+                <div v-else class="cell-stack product-cell">
+                  <strong class="cell-primary">{{ product.name }}</strong>
+                  <span class="cell-secondary tabular-nums">
+                    {{ product.category?.name ?? 'Unassigned' }} ·
+                    <span class="code-mono">{{ product.sku }}</span> ·
+                    {{ product.physical_stock.toLocaleString() }} physical units
+                  </span>
+                </div>
               </td>
               <td class="num-col">
                 <div class="cell-stack">

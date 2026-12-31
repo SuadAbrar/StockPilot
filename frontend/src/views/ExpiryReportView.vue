@@ -4,7 +4,7 @@ import { useTableTools, collectPages, filterKey } from '@/composables/useTableTo
 import SortHeader from '@/components/ui/SortHeader.vue'
 import TableTools from '@/components/ui/TableTools.vue'
 import ReportPrint from '@/components/reports/ReportPrint.vue'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useQueryFilters } from '@/composables/useQueryFilters'
 import { RouterLink } from 'vue-router'
 import ReportPagination from '@/components/reports/ReportPagination.vue'
@@ -16,9 +16,13 @@ import { getApiErrorDetails } from '@/services/apiClient'
 import SearchSelect from '@/components/ui/SearchSelect.vue'
 import { loadProductOptions, resolveProductOption } from '@/composables/useInventoryOptions'
 import { reportService } from '@/services/reportService'
+import { useAuthStore } from '@/stores/auth'
 import type { PaginationMeta } from '@/types/api'
 import type { ExpiryReportRow } from '@/types/reports'
 import { formatDate, formatExpiryCountdown } from '@/utils/formatters'
+
+const auth = useAuthStore()
+const canViewProducts = computed(() => auth.can('products.view'))
 
 const rows = ref<ExpiryReportRow[]>([])
 const pagination = ref<PaginationMeta | null>(null)
@@ -135,7 +139,7 @@ useQueryFilters(query, () => void loadReport(), ['product_id'])
           </select>
         </label>
 
-        <div class="filter-field filter-field--search">
+        <div v-if="canViewProducts" class="filter-field filter-field--search">
           <span class="filter-field__label">Product</span>
           <SearchSelect v-model="query.product_id" :load="loadProductOptions" :resolve="resolveProductOption" placeholder="All products" aria-label="Product" />
         </div>
@@ -215,13 +219,20 @@ useQueryFilters(query, () => void loadReport(), ['product_id'])
                 <strong class="code-mono batch-number">{{ batch.batch_number }}</strong>
               </td>
               <td>
-                <RouterLink :to="`/products/${batch.product.id}`" class="cell-link product-cell">
+                <RouterLink v-if="canViewProducts" :to="`/products/${batch.product.id}`" class="cell-link product-cell">
                   <strong class="cell-primary">{{ batch.product.name }}</strong>
                   <span class="cell-secondary">
                     {{ batch.product.generic_name || 'Generic name not set' }} ·
                     <span class="code-mono">{{ batch.product.sku }}</span>
                   </span>
                 </RouterLink>
+                <div v-else class="cell-stack product-cell">
+                  <strong class="cell-primary">{{ batch.product.name }}</strong>
+                  <span class="cell-secondary">
+                    {{ batch.product.generic_name || 'Generic name not set' }} ·
+                    <span class="code-mono">{{ batch.product.sku }}</span>
+                  </span>
+                </div>
               </td>
               <td>{{ batch.supplier?.name ?? 'Not recorded' }}</td>
               <td class="tabular-nums">{{ formatDate(batch.expiry_date) }}</td>

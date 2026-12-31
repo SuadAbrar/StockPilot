@@ -8,10 +8,15 @@ import { pluralUnit } from '@/utils/formatters'
 import { useStockCatalog } from '@/composables/useStockCatalog'
 import { getApiErrorDetails } from '@/services/apiClient'
 import { stockService } from '@/services/stockService'
+import { useAuthStore } from '@/stores/auth'
 import type { StockMovementResult, StockOutPayload } from '@/types/stockOperations'
 
 const route = useRoute()
+const auth = useAuthStore()
 const { products, loading: optionsLoading, error: optionsError, load: loadOptions } = useStockCatalog()
+const canViewBatches = computed(() => auth.can('batches.view'))
+const canCreateProducts = computed(() => auth.can('products.create'))
+const canViewMovements = computed(() => auth.can('stock-movements.view'))
 const saving = ref(false)
 const submitError = ref<string | null>(null)
 const fieldErrors = ref<Record<string, string[]>>({})
@@ -75,7 +80,7 @@ async function submit(): Promise<void> {
       subtitle="Record a dispense or issue. The backend selects eligible batches using FEFO."
     >
       <template #actions>
-        <RouterLink to="/batches" class="row-action">
+        <RouterLink v-if="canViewBatches" to="/batches" class="row-action">
           <span>View batches</span>
           <AppIcon name="arrow-right" :size="14" />
         </RouterLink>
@@ -105,14 +110,14 @@ async function submit(): Promise<void> {
       title="No active products are available"
       message="Add or activate a product before issuing stock."
     >
-      <template #action>
+      <template v-if="canCreateProducts" #action>
         <RouterLink to="/products/new" class="btn btn--primary btn--sm">Add product</RouterLink>
       </template>
     </StateBanner>
 
     <form v-else class="operation-form" @submit.prevent="submit">
       <StateBanner v-if="successMessage" tone="success" :message="successMessage">
-        <template #action>
+        <template v-if="canViewMovements" #action>
           <RouterLink to="/movements" class="row-action">View movement history</RouterLink>
         </template>
       </StateBanner>

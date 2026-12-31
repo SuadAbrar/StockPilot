@@ -28,7 +28,7 @@ export interface InventoryBatch {
   is_expired: boolean
   days_until_expiry: number
   quantity_on_hand: number
-  unit_cost: string
+  unit_cost?: string
   currency: string
   received_at: string | null
 }

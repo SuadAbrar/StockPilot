@@ -5,7 +5,7 @@ import { useQueryFilters } from '@/composables/useQueryFilters'
 import { useTableTools, collectPages, filterKey } from '@/composables/useTableTools'
 import SortHeader from '@/components/ui/SortHeader.vue'
 import TableTools from '@/components/ui/TableTools.vue'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/layout/AppIcon.vue'
 import AppPagination from '@/components/ui/AppPagination.vue'
@@ -15,11 +15,17 @@ import StateBanner from '@/components/ui/StateBanner.vue'
 import StatusBadge, { type StatusTone } from '@/components/ui/StatusBadge.vue'
 import SearchSelect from '@/components/ui/SearchSelect.vue'
 import { loadBatchOptions, resolveBatchOption, loadProductFilterOptions, resolveProductOption } from '@/composables/useInventoryOptions'
+import { useAuthStore } from '@/stores/auth'
 import { useMovementStore } from '@/stores/movements'
 import type { StockMovement } from '@/types/movements'
 import { formatDateTime, pluralUnit } from '@/utils/formatters'
 
+const auth = useAuthStore()
 const movementStore = useMovementStore()
+const canReceiveStock = computed(() => auth.can('stock.receive'))
+const canIssueStock = computed(() => auth.can('stock.issue'))
+const canViewProducts = computed(() => auth.can('products.view'))
+const canViewBatches = computed(() => auth.can('batches.view'))
 const dateError = ref<string | null>(null)
 
 const movementConfig: Record<StockMovement['type'], { label: string; tone: StatusTone }> = {
@@ -104,11 +110,11 @@ useQueryFilters(movementStore.query, () => {
       subtitle="Review the immutable ledger of receipts, issues, and batch adjustments."
     >
       <template #actions>
-        <RouterLink to="/stock/in" class="btn btn--primary">
+        <RouterLink v-if="canReceiveStock" to="/stock/in" class="btn btn--primary">
           <AppIcon name="plus" :size="16" />
           <span>Receive stock</span>
         </RouterLink>
-        <RouterLink to="/stock/out" class="btn btn--secondary">
+        <RouterLink v-if="canIssueStock" to="/stock/out" class="btn btn--secondary">
           <span>Issue stock</span>
           <AppIcon name="arrow-right" :size="15" />
         </RouterLink>
@@ -117,12 +123,12 @@ useQueryFilters(movementStore.query, () => {
 
     <div class="filter-panel">
       <form class="filter-grid" @submit.prevent="applyFilters">
-        <div class="filter-field">
+        <div v-if="canViewProducts" class="filter-field">
           <span class="filter-field__label">Product</span>
           <SearchSelect v-model="movementStore.query.product_id" :load="loadProductFilterOptions" :resolve="resolveProductOption" placeholder="All products" aria-label="Product" />
         </div>
 
-        <label class="filter-field">
+        <label v-if="canViewBatches" class="filter-field">
           <span class="filter-field__label">Batch number</span>
           <SearchSelect v-model="movementStore.query.batch_id" :load="loadBatchOptions" :resolve="resolveBatchOption" aria-label="Batch number"
             placeholder="Search batch numbers" />
@@ -224,7 +230,7 @@ useQueryFilters(movementStore.query, () => {
               <td class="date-cell tabular-nums">{{ formatDateTime(movement.created_at) }}</td>
               <td>
                 <RouterLink
-                  v-if="movement.batch?.product?.id"
+                  v-if="movement.batch?.product?.id && canViewProducts"
                   :to="`/products/${movement.batch.product.id}`"
                   class="cell-link product-cell"
                 >
@@ -233,6 +239,12 @@ useQueryFilters(movementStore.query, () => {
                     {{ movement.batch.batch_number }}
                   </span>
                 </RouterLink>
+                <div v-else-if="movement.batch?.product" class="cell-stack product-cell">
+                  <strong class="cell-primary">{{ movement.batch.product.name }}</strong>
+                  <span class="cell-secondary code-mono">
+                    {{ movement.batch.batch_number }}
+                  </span>
+                </div>
                 <div v-else class="cell-stack product-cell">
                   <strong class="cell-primary">
                     Product #{{ movement.batch?.product_id ?? '—' }}
